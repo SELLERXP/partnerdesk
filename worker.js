@@ -50,6 +50,19 @@ ${error?'<p role=alert style="color:#ac2434">كلمة السر غير صحيحة
       const page=await env.ASSETS.fetch(new Request(url.href))
       return new Response((await page.text()).replace('</header>','<form method="post" action="/logout"><button>خروج</button></form></header>'),{status:page.status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     }
+    if(request.method==='POST' && request.headers.get('X-Desk')==='sync' && ['/report','/ai'].includes(url.pathname)){
+      const body=await request.text()
+      if(body.length>8000)return new Response(null,{status:413,headers})
+      if(url.pathname==='/ai'){
+        if(!env.AI)return new Response(null,{status:503,headers})
+        const output=await env.AI.run(env.AI_MODEL||'@cf/meta/llama-3.1-8b-instruct',{messages:[{role:'user',content:body}]})
+        return Response.json({response:output.response},{headers})
+      }
+      if(!env.N8N_URL?.startsWith('https://'))return new Response(null,{status:503,headers})
+      const {date,offer,summary}=JSON.parse(body)
+      const result=await fetch(env.N8N_URL,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({date,offer,summary})})
+      return Response.json({ok:result.ok},{status:result.ok?200:502,headers})
+    }
     if(request.method!=='POST'||url.pathname!=='/sync'||request.headers.get('Origin')!==url.origin||request.headers.get('X-Desk')!=='sync')
       return new Response('Forbidden',{status:403,headers})
     const token=(await request.text()).trim()
