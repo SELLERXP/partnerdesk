@@ -20,7 +20,7 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url)
     if(!env.DESK_PASSWORD || env.DESK_PASSWORD.length<16)
-      return new Response('Set DESK_PASSWORD (16+ characters) in Cloudflare Pages secrets and redeploy.',{status:503,headers})
+      return new Response('Set DESK_PASSWORD (16+ characters) in Cloudflare Workers secrets and redeploy.',{status:503,headers})
     const expected='Basic '+btoa('admin:'+Array.from(new TextEncoder().encode(env.DESK_PASSWORD),b=>String.fromCharCode(b)).join(''))
     const actual=request.headers.get('Authorization')||''
     const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))

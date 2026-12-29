@@ -1,7 +1,7 @@
-# PartnerDesk on Cloudflare Pages
+# PartnerDesk on Cloudflare Workers
 
-Connect this GitHub repository to **Pages** using Git integration. Use branch `main`, framework None, no build command, output directory `pages`. Keep Pages Functions enabled and set fail mode to closed. Never deploy the directory to a static-only host.
+Connect main with Workers Builds, root /, no build command, deploy command `npx wrangler deploy`. The Worker checks authentication before serving assets. Never deploy pages alone.
 
-Set a secret named `DESK_PASSWORD` in Cloudflare Pages production settings before deployment. Generate a unique random ASCII password of at least 16 characters. Redeploy after changes. Unconfigured environments return 503. Sign in over HTTPS as `admin`. Use a private browser window on shared devices and close it after use.
+Under Worker Settings → Variables and Secrets, add a runtime secret DESK_PASSWORD with a unique random ASCII password of at least 16 characters. Save and deploy. Sign in over HTTPS as admin. Without a valid secret the Worker returns 503.
 
 The repository contains no account data. Keep all credentials, exports and backups out of Git. The optional Partner API key passes through the Worker to PartnerStack on each manual sync. No database is configured. Offers and leads stay in browser storage on each origin. Use the backup and restore buttons to move them. Only share the exported marketing page after review.
