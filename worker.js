@@ -1,4 +1,4 @@
-const headers = {'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex'}
+const headers = {'Cache-Control':'private, no-store','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex'}
 async function collect(route, token) {
   const rows=[]
   for(let cursor='', page=0;page<20;page++) {
@@ -21,14 +21,34 @@ export default {
     const url=new URL(request.url)
     if(!env.DESK_PASSWORD || env.DESK_PASSWORD.length<16)
       return new Response('Set DESK_PASSWORD (16+ characters) in Cloudflare Workers secrets and redeploy.',{status:503,headers})
-    const expected='Basic '+btoa('admin:'+Array.from(new TextEncoder().encode(env.DESK_PASSWORD),b=>String.fromCharCode(b)).join(''))
-    const actual=request.headers.get('Authorization')||''
-    const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
-    if(!crypto.subtle.timingSafeEqual(await hash(actual),await hash(expected)))
-      return new Response('Sign in',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="PartnerDesk", charset="UTF-8"'}})
+    const login=(error=false)=>new Response(`<!doctype html><html dir=rtl lang=ar><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>PartnerDesk | الدخول</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;background:#eff4fb;color:#172945;font:17px/1.7 Arial}form{width:min(92vw,410px);padding:32px;border-radius:22px;background:white;box-shadow:0 12px 45px #11245212}strong{color:#254fc9;font-size:24px}input,button{display:block;width:100%;font:inherit;border-radius:10px;border:1px solid #c7d4e5;padding:11px;margin:6px 0 18px}button{background:#254fc9;color:white;cursor:pointer}small{color:#55667a}</style>
+<form action="/login" method=post><strong dir=ltr>◈ PartnerDesk</strong><h2>الدخول للوحة التحكم</h2>
+${error?'<p role=alert style="color:#ac2434">كلمة السر غير صحيحة. عاود المحاولة.</p>':''}
+<label>كلمة السر<input name=password dir=ltr type=password autocomplete=current-password required></label><button>دخول</button><small>استعمل كلمة السر اللي حطيتي فـ Cloudflare فـ DESK_PASSWORD.</small></form></html>`,{status:error?401:200,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"}})
+    const bytes=s=>new TextEncoder().encode(s)
+    const hash=s=>crypto.subtle.digest('SHA-256',bytes(s))
+    const key=await crypto.subtle.importKey('raw',bytes(env.DESK_PASSWORD),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+    const name='__Host-desk'
+    const redirect=(value,age)=>new Response(null,{status:303,headers:{...headers,Location:'/', 'Set-Cookie':name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age}})
+    if(request.method==='POST'){
+      if(request.headers.get('Origin')!==url.origin)return new Response('Forbidden',{status:403})
+      if(url.pathname==='/logout')return redirect('',0)
+      if(url.pathname==='/login'){
+        if(!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return login(true)
+        const pass=new URLSearchParams(await request.text()).get('password')||''
+        if(!crypto.subtle.timingSafeEqual(await hash(pass),await hash(env.DESK_PASSWORD)))return login(true)
+        const expiry=String(Date.now()+28800000)
+        const sig=await crypto.subtle.sign('HMAC',key,bytes('desk:'+expiry))
+        return redirect(expiry+'.'+btoa(String.fromCharCode(...new Uint8Array(sig))),28800)
+      }
+    }
+    const match=(request.headers.get('Cookie')||'').match(/(?:^|; *)__Host-desk=(\d{13})\.([A-Za-z0-9+/]{43}=)(?:;|$)/)
+    if(!match||Number(match[1])<=Date.now()||!await crypto.subtle.verify('HMAC',key,Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0)),bytes('desk:'+match[1])))
+      return request.method==='GET'&&url.pathname==='/'?login():new Response('Sign in',{status:401,headers})
     if(request.method==='GET' && url.pathname==='/'){
       const page=await env.ASSETS.fetch(new Request(url.href))
-      return new Response(page.body,{status:page.status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
+      return new Response((await page.text()).replace('</header>','<form method="post" action="/logout"><button>خروج</button></form></header>'),{status:page.status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     }
     if(request.method!=='POST'||url.pathname!=='/sync'||request.headers.get('Origin')!==url.origin||request.headers.get('X-Desk')!=='sync')
       return new Response('Forbidden',{status:403,headers})
