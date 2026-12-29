@@ -1,0 +1,79 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>PartnerDesk</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(1100px,93%);font:16px/1.7 Arial;background:#f2f5fa;color:#192941}header,nav,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;padding:20px 0}strong{font: bold 25px Arial;color:#2850ce}section,details{background:white;padding:22px;border:1px solid #dee4ed;border-radius:18px;margin:16px 0}summary{cursor:pointer;font-weight:bold}input,textarea,select,button,a{font:inherit;border:1px solid #d3dceb;border-radius:10px;padding:9px 13px;background:white;color:inherit;max-width:100%}input,textarea{display:block;width:100%;direction:ltr}textarea{height:140px}button,a{cursor:pointer;text-decoration:none;display:inline-block}button:hover,a:hover{border-color:#4464d9}.primary,.active{background:#284ac7;color:white}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px;margin:14px 0}aside{background:#14294c;color:white;padding:22px;border-radius:17px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:15px}aside b{color:#a0f2d3;font-size:26px}small,p{color:#516681}article{padding:14px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}h2{margin:0}footer{padding:14px 0 36px}#status{position:sticky;bottom:12px;background:#145b52;color:white;border-radius:10px;text-align:center}#status:not(:empty){padding:10px}label{font-weight:bold}nav button{flex:1;min-width:115px}a{color:#274dbf}
+</style>
+<header><strong dir=ltr>◈ PartnerDesk</strong><div class=row><select id=offers aria-label="العرض"></select><button id=add>＋ عرض جديد</button></div></header>
+<details><summary>PartnerStack · مزامنة الحساب</summary>
+<p>المزامنة اختيارية. المفتاح كيدوز عبر Cloudflare إلى PartnerStack. فـ <a target="_blank" rel="noreferrer" href="https://dash.partnerstack.com/">PartnerStack</a> سير لـ Settings → API → Reveal. دخل مفتاح Partner API هنا فقط. البرنامج كيستعملو للقراءة فهاد المزامنة وما كيخزنوش.</p>
+<div class=row><input style="width:min(100%,360px)" id=token aria-label="Partner API key" type=password autocomplete=off placeholder="Partner API key"><button class=primary id=sync>مزامنة الآن</button></div>
+<p id=state>ما كاين حتى اتصال دابا</p><div id=partners></div><div id=rewards></div></details>
+<aside id=stats></aside>
+<details open id=settings><summary>معلومات العرض · كتب بالإنجليزية باش تستهدف السوق العالمي</summary>
+<div id=fields class=grid></div><small>كتب غير معلومات تحققت منها. استعمل رابط التتبع بعد القبول وفالقنوات المسموحة. التغييرات كتتحفظ محلياً.</small></details>
+<nav><button class=active>١ · البحث والتواصل</button><button>٢ · صفحة SEO</button><button>٣ · المتابعة الآلية</button></nav>
+<section><h2>قلب على طلبات حديثة</h2><p>الروابط كتفتح بحث آخر أسبوع. راجع التاريخ والقوانين قبل الرد.</p><div id=links class=row></div>
+<div class=grid><label>رابط المنشور<input id=url type=url placeholder="https://…"></label><label>شنو محتاج الشخص؟<input id=need placeholder="track orders across two stores"></label><label>موعد متابعة مناسب<input id=day type=date></label></div>
+<button id=save class=primary>حفظ الفرصة</button> <button id=draft>تجهيز جواب إنجليزي</button>
+<p>راجع الجواب قبل النسخ. أضف الرابط يدوياً غير إلا كان مسموح، مع الإفصاح.</p><textarea id=reply aria-label="الجواب"></textarea><button id=copy>نسخ الجواب</button> <button id=attach>إضافة الرابط والإفصاح</button><button id=gmail>مسودة Gmail</button><button id=wa>فتح WhatsApp</button></section>
+<section hidden><h2>صفحة إنجليزية قابلة للنشر</h2><p>عمّر معلومات العرض وزيد مثال حقيقي. راجع المسودة قبل تحميلها. الملف العام ما كيحتويش على الفرص الخاصة.</p>
+<label>مثال عملي بالإنجليزية<textarea id=example placeholder="Describe the steps, costs and result for one concrete use case."></textarea></label>
+<button id=generate>توليد المسودة</button><textarea style="height:300px;margin:12px 0" id=article aria-label="المسودة"></textarea>
+<button class=primary id=publish>تحميل index.html</button><p>رفع index.html بوحدو لمشروع مستقل فـ Cloudflare Pages عبر Direct Upload. النشر والفهرسة ماشي تلقائيين.</p></section>
+<section hidden><h2>المتابعة الآلية</h2><p>البرنامج كيرتب المواعيد وكيحسب المستحقات ملي كتفتحو. منين يجي الموعد راجع المحادثة. إلا رفض الشخص وقف المتابعة.</p>
+<div id=list></div><h3>تنبيهات بحث جديدة</h3><p>نسخ هاد العبارة لـ Google Alerts وفعّل التنبيه مرة وحدة باش توصلك النتائج اللي كيكتاشف Google بالإيميل.</p><input readonly id=alertQ aria-label="عبارة البحث"><a href="https://www.google.com/alerts" target=_blank rel=noopener>فتح Google Alerts ↗</a></section>
+<footer><button id=backup>تحميل نسخة احتياطية</button> <button id=restore>استيراد نسخة كعروض إضافية</button><input hidden style="display:none" type=file accept=".json" id=file><p>خلي هاد البرنامج خاص بيك. البيانات فهاد المتصفح فقط وقد تضيع إلا مسحتيها أو بدلتي مكان الملف. التحويلات الفردية يدوية. ملخص العمولات كيتجدد بزر المزامنة وكيبقى غير فالشاشة.</p></footer><div role=status id=status></div>
+<script>
+const $=id=>document.getElementById(id),keys={name:'اسم البرنامج',topic:'نوع البرنامج',who:'الجمهور',feature:'ميزة مؤكدة (جملة كاملة)',limit:'قيد مهم (جملة كاملة)',source:'رابط المصدر الرسمي',link:'رابط الأفلييت المقبول'},esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),valid=s=>{try{return new URL(s).protocol==='https:'}catch{return false}},fresh=()=>({leads:[]}),today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+let data=[fresh()],i=0,o,timer
+function say(s){$('status').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('status').textContent='',5000)}
+try{data=JSON.parse(localStorage.partnerdesk1||'null')||data}catch{say('التخزين غير متاح. حمل نسخة احتياطية')}
+function persist(){try{localStorage.partnerdesk1=JSON.stringify(data)}catch{say('تعذر الحفظ. حمل نسخة احتياطية')}}
+for(let k in keys){$('fields').insertAdjacentHTML('beforeend','<label>'+keys[k]+'<input id="f'+k+'"></label>');$('f'+k).oninput=e=>{o[k]=e.target.value.trim();o.article=$('article').value='';$('reply').value='';persist();render()}}
+function load(){o=data[i];for(let k in keys)$('f'+k).value=o[k]||'';for(let k of ['article','example'])$(k).value=o[k]||'';for(let k of ['url','need','reply','day'])$(k).value='';render()}
+$('offers').onchange=e=>{i=+e.target.value;load()};$('add').onclick=()=>{i=data.push(fresh())-1;load();$('settings').open=true;persist()}
+document.querySelectorAll('nav button').forEach((b,n)=>b.onclick=()=>{document.querySelectorAll('section').forEach((s,j)=>s.hidden=n!==j);document.querySelector('.active').classList.remove('active');b.classList.add('active');render()})
+function render(){
+$('offers').innerHTML=data.map((v,j)=>'<option value="'+j+'">'+esc(v.name||'عرض '+(j+1))+'</option>').join('');$('offers').value=i
+let q='"'+(o.topic||o.name||'software')+'" ("looking for" OR "recommend" OR "switching to")'
+$('alertQ').value=q
+$('links').innerHTML=['reddit.com','linkedin.com/posts','quora.com',''].map(s=>'<a target="_blank" rel="noopener" href="https://www.google.com/search?tbs=qdr:w&q='+encodeURIComponent((s?'site:'+s+' ':'')+q)+'">'+(s||'Google')+' ↗</a>').join('')
+let due=l=>l.stage<2&&l.day&&l.day<=today(),ls=o.leads
+$('stats').innerHTML=['الفرص','متابعة اليوم أو متأخرة','تحويلات مؤكدة'].map((s,j)=>'<span>'+s+'　<b>'+[ls.length,ls.filter(due).length,ls.filter(l=>l.stage===2).length][j]+'</b></span>').join('')
+$('list').innerHTML=ls.length?'':'مازال ما سجلتي حتى فرصة.'
+ls.slice().sort((a,b)=>(a.day||'z').localeCompare(b.day||'z')).forEach(l=>{
+let el=document.createElement('article');el.innerHTML='<a target="_blank" rel="noopener" href="'+esc(l.url)+'">فتح المنشور ↗</a> '+esc(l.need)+(due(l)?' ⏰ حان الموعد':'')+'<div class=row><select aria-label="الحالة"><option>جديد</option><option>تواصلت</option><option>تحويل مؤكد</option><option>مغلق</option></select><input style="width:auto" type=date aria-label="الموعد"><button>فتح فالردود</button></div>'
+let s=el.querySelector('select'),d=el.querySelector('input');s.selectedIndex=l.stage;d.value=l.day;s.onchange=()=>{l.stage=s.selectedIndex;persist();render()};d.onchange=()=>{l.day=d.value;persist();render()};el.querySelector('button').onclick=()=>{document.querySelector('nav button').click();for(let k of ['url','need','day'])$(k).value=l[k];$('draft').click()};$('list').append(el)})}
+$('save').onclick=()=>{let url=$('url').value.trim(),need=$('need').value.trim(),day=$('day').value;if(!valid(url)||!need)return say('دخل رابط https صحيح واحتياج الشخص');let l=o.leads.find(x=>x.url===url);if(l)Object.assign(l,{need,day});else o.leads.push({url,need,day,stage:0});persist();render();say('تحفظات الفرصة')}
+$('draft').onclick=()=>{let n=$('need').value.trim();if(!n)return say('كتب الحاجة ديال الشخص بالإنجليزية');$('reply').value='You mentioned wanting to '+n+'. '+(o.name&&o.feature&&o.limit?'One option to consider is '+o.name+'. '+o.feature+' One thing to check first: '+o.limit:'What is your budget, and which feature is essential for you?')}
+$('attach').onclick=()=>{if(!valid(o.link)||!$('reply').value)return say('راجع الرابط والجواب');if(!$('reply').value.includes(o.link))$('reply').value+='\nI may earn a commission if you buy through this link: '+o.link}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('reply').value);say('تنسخ')}catch{$('reply').select();say('ضغط Ctrl+C')}}
+for(let k of ['example','article'])$(k).oninput=e=>{o[k]=e.target.value;if(k==='example')o.article=$('article').value='';persist()}
+$('generate').onclick=()=>{if(!Object.keys(keys).every(k=>o[k])||!o.example?.trim()||!valid(o.source)||!valid(o.link))return say('كمل الخانات والمثال وراجع الروابط');$('article').value=o.article=['Is '+o.name+' a good fit for '+o.who+'?','When comparing '+o.topic+' options, start with the task you need to complete. '+o.feature,o.example,'Before you commit: '+o.limit].join('\n\n');persist()}
+function download(content,name,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('publish').onclick=()=>{if(!o.article?.trim()||!valid(o.link)||!valid(o.source))return say('ولد المسودة أولا');let [h,...p]=o.article.trim().split('\n');download('<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>'+esc(h)+'</title><style>body{margin:8vh auto;width:min(90%,720px);font:19px/1.7 Arial;color:#172941;background:#f7f8fc}h1{line-height:1.2}a{color:#294cca}b{background:#294cca;color:white;padding:12px;border-radius:10px;display:inline-block}</style><h1>'+esc(h)+'</h1>'+p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<a href="'+esc(o.source)+'">Official documentation</a><hr><p>I may earn a commission if you buy through this link.</p><a rel="sponsored nofollow" href="'+esc(o.link)+'"><b>Explore '+esc(o.name)+' ↗</b></a></html>','index.html','text/html')}
+$('backup').onclick=()=>download(JSON.stringify(data),'private-backup.json','application/json')
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{let a=JSON.parse(await e.target.files[0].text());if(!Array.isArray(a)||!a.length||!a.every(v=>Object.keys(v).every(k=>k==='leads'||typeof v[k]==='string')&&Array.isArray(v.leads)&&v.leads.every(l=>valid(l.url)&&typeof l.day==='string'&&typeof l.need==='string'&&[0,1,2,3].includes(l.stage))))throw Error();i=data.length;data=data.concat(a);load();persist()}catch{say('نسخة غير صالحة')}e.target.value=''}
+load();window.onfocus=render
+$('sync').onclick=async()=>{
+
+let key=$('token').value.trim();if(!key)return say('دخل مفتاح Partner API');$('token').value='';$('sync').disabled=true;$('state').textContent='جاري الاتصال…';$('partners').replaceChildren();$('rewards').replaceChildren()
+try{
+let d=await(await fetch('/sync',{method:'POST',headers:{'X-Desk':'sync','Content-Type':'text/plain'},body:key})).json()
+$('state').textContent='آخر محاولة '+new Date().toLocaleString()+' · النتائج خاصة بالحساب كامل'
+for(let [k,id,title] of [['partnerships','partners','الشراكات'],['rewards','rewards','العمولات حسب الحالة والعملة']]){
+let box=$(id),v=d[k]
+if(!Array.isArray(v)){box.textContent=title+' · تعذر الجلب '+v+' — تحقق من المفتاح والصلاحيات والشبكة';continue}
+let [rows,more]=v;box.textContent=title+' · '+rows.length+(more?' (نتائج جزئية)':'')
+if(id==='partners')for(let [name,url,pk] of rows){
+let b=document.createElement('button');b.textContent='استيراد '+name+(valid(url)?'':' (بدون رابط)');b.onclick=()=>{
+let index=data.findIndex(x=>x.partnerKey===pk);if(index<0){index=data.length;data.push({...fresh(),name:String(name),partnerKey:pk})}
+i=index;if(valid(url))data[i].link=url;load();persist();say('تم اختيار العرض. راجع شروطه قبل الترويج')};box.append(b)}
+else{
+let totals=new Map()
+for(let [name,s,cents,c] of rows){let label=[name,s||'unknown',c||'?'].join(' · ');totals.set(label,(totals.get(label)||0)+(Number.isFinite(cents)?cents:0))}
+for(let [label,n] of totals){let line=document.createElement('div');line.dir='ltr';line.textContent=label+' · '+(n/100).toFixed(2);box.append(line)}
+}}
+}catch{$('state').textContent='تعذر الاتصال. راجع الاتصال وعاود فتح الصفحة'}finally{$('sync').disabled=false}}
+for(let id of ['gmail','wa'])$(id).onclick=()=>{let msg=$('reply').value.trim();if(!msg)return say('وجد الجواب أولاً');window.open((id==='gmail'?'https://mail.google.com/mail/?view=cm&fs=1&body=':'https://wa.me/?text=')+encodeURIComponent(msg),'_blank','noopener,noreferrer')}
+</script></html>
