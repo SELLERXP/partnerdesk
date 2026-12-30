@@ -32,6 +32,12 @@ function clean(arr) {
         v.run.posts.some((p) => typeof p.text !== "string"))
     )
       throw Error();
+    if (
+      v.links != null &&
+      (!Array.isArray(v.links) ||
+        !v.links.every((x) => typeof x === "string" && valid(x)))
+    )
+      throw Error();
     if (v.start && typeof v.start !== "string") throw Error();
     if (
       (v.network != null && typeof v.network !== "string") ||
@@ -45,6 +51,9 @@ function clean(arr) {
       !v.leads.every(
         (l) =>
           valid(l.url) &&
+          (l.history == null ||
+            (Array.isArray(l.history) &&
+              l.history.every((h) => h && typeof h.note === "string"))) &&
           typeof l.need === "string" &&
           typeof l.day === "string" &&
           [0, 1, 2, 3].includes(l.stage),
@@ -52,6 +61,8 @@ function clean(arr) {
       !v.logs.every(
         (r) =>
           typeof r.day === "string" &&
+          (r.expense == null ||
+            (Number.isFinite(r.expense) && r.expense >= 0)) &&
           typeof r.channel === "string" &&
           ["clicks", "sales", "pending", "approved", "paid"].every(
             (k) => Number.isFinite(r[k]) && r[k] >= 0,

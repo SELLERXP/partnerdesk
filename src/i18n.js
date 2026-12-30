@@ -5,6 +5,7 @@ function translate(s, index) {
 }
 export { translate };
 const labels = {
+  expense: "المصاريف|Expenses|Dépenses",
   "Invalid CSV": "ملف CSV غير صالح|Invalid CSV|CSV invalide",
   "Invalid backup": "نسخة غير صالحة|Invalid backup|Sauvegarde invalide",
   "Invalid feed": "ملف غير صالح|Invalid feed|Flux invalide",

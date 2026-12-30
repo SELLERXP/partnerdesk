@@ -18,10 +18,20 @@ for (const server of [false, true]) {
   else
     head = head.replace(
       "<title>",
-      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; connect-src https://hn.algolia.com; img-src 'self' data:; worker-src 'self'; manifest-src 'self'"><title>`,
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; connect-src https://hn.algolia.com; img-src 'self' data:; worker-src 'self'; manifest-src 'self'"><link rel="manifest" href="./manifest.webmanifest"><title>`,
     );
   writeFileSync(
     (server ? "pages" : "docs") + "/index.html",
     head + "<script>" + code + "</script></html>",
   );
 }
+writeFileSync(
+  "docs/sw.js",
+  readFileSync("sw.template.js", "utf8").replace(
+    "VERSION_ID",
+    createHash("sha256")
+      .update(readFileSync("docs/index.html"))
+      .digest("hex")
+      .slice(0, 16),
+  ),
+);
