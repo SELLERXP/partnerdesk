@@ -17,7 +17,17 @@ with sync_playwright() as p:
  t.set_viewport_size(dict(width=360,height=780))
  for l in range(3):
   t.select_option('#lang',index=l)
-  for j in range(11):
+  for j in range(12):
    c('n'+str(j));assert t.evaluate('document.documentElement.scrollWidth<=360'),(j,l)
  assert not errors,errors
  print('OK')
+ c('n1');f('network','My Network');c('add');f('network','Impact');f('currency','EUR');t.select_option('#dz',index=1);c('n9')
+ for count in range(2):
+  t.set_input_files('#csv',dict(name='data.csv',mimeType='text/csv',buffer=b'day;channel;paid;currency\n2026-05-01;Email;12;EUR\n2026-05-01;Email;3;EUR\n2026-05-01;Other;80;USD'))
+  c('inspect')
+  if count==0:c('acceptCSV')
+  else:assert not t.locator('#acceptCSV').count()
+ c('n11');s=t.inner_text('#view');assert 'EUR 15.00' in s and 'USD 10.00' in s and 'My Network' in s,s
+ t.reload();c('n11');assert 'EUR 15.00' in t.inner_text('#view')
+ assert not errors,errors
+ print('Multi OK')
