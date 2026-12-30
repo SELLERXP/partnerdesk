@@ -38,3 +38,7 @@ git diff --exit-code -- docs pages
 Edit src/ and worker/ plus the Worker entry worker.js. Run the esbuild build before testing local UI changes and commit generated output. The pipeline tests checked-in artifacts and then checks reproducibility. Lint includes ESLint, TypeScript checking for JavaScript and Prettier. Playwright uses its installed Chromium or a detected system browser. Override with CHROMIUM_EXECUTABLE if needed. Run `python shots.py` to regenerate demo screenshots.
 
 Unit and Worker tests run in Node. D1 tests use a SQLite adapter. Browser tests use sample data and simulated endpoints. Perform a staging check with real bindings before any production rollout.
+
+## License
+
+[MIT](LICENSE) © 2026 SELLERXP.
