@@ -50,6 +50,15 @@ ${error?'<p role=alert style="color:#ac2434">كلمة السر غير صحيحة
       const page=await env.ASSETS.fetch(new Request(url.href))
       return new Response((await page.text()).replace('</header>','<form method="post" action="/logout"><button>خروج</button></form></header>'),{status:page.status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
     }
+    if(request.method==='POST' && url.pathname==='/campaign' && request.headers.get('X-Desk')==='sync'){
+      if(!env.CAMPAIGN_WEBHOOK?.startsWith('https://'))return new Response(null,{status:503,headers})
+      const body=await request.text()
+      if(body.length>65000)return new Response(null,{status:413,headers})
+      const data=JSON.parse(body)
+      if(!Array.isArray(data.drafts)||!data.drafts.length||data.drafts.length>9||!data.drafts.every(p=>['LinkedIn','Facebook','Pinterest','YouTube','TikTok','Instagram','Medium','Substack','SEO'].includes(p.channel)&&typeof p.text==='string'&&typeof p.date==='string'))return new Response(null,{status:400,headers})
+      const r=await fetch(env.CAMPAIGN_WEBHOOK,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body})
+      return Response.json({ok:r.ok},{status:r.ok?200:502,headers})
+    }
     if(request.method==='POST' && request.headers.get('X-Desk')==='sync' && ['/report','/ai'].includes(url.pathname)){
       const body=await request.text()
       if(body.length>8000)return new Response(null,{status:413,headers})

@@ -1,4 +1,4 @@
-<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=same-origin><title>PartnerDesk • Multi</title>
+<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=same-origin><title>PartnerDesk • Launch</title>
 <style>
 *{box-sizing:border-box}body{--bg:#f3f5f8;--card:white;--ink:#152641;--mut:#52647d;--edge:#dfe5ee;--blue:#344ecd;--mint:#087967;margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Arial,sans-serif}body.dark{--bg:#101927;--card:#1b2940;--ink:#f2f6ff;--mut:#b3c0d6;--edge:#364661;--blue:#99abff;--mint:#78e2bc}header,nav,section,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:16px 4%;background:var(--card);border-bottom:1px solid var(--edge)}header strong{margin-inline-end:auto;color:var(--blue);font:bold 23px Arial}main{max-width:1160px;margin:auto;padding:24px}nav{gap:4px;margin:18px 0}button,a,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:10px;padding:9px 13px;background:var(--card);max-width:100%;min-width:0}button,a{cursor:pointer;font-weight:600;text-decoration:none}a{color:var(--blue);display:inline-block}button:hover,a:hover{border-color:var(--blue)}nav button{background:transparent;border-color:transparent;color:var(--mut)}.on,.cta{color:white;background:#364fd3}section{background:#142849;color:#fff;border-radius:20px;padding:24px;justify-content:space-between}section b{color:#97edcd;font-size:28px;display:block}section h2{margin:0}article{background:var(--card);border:1px solid var(--edge);padding:22px;border-radius:16px;margin:14px 0;overflow-wrap:anywhere}h2,h3,p{margin:0 0 12px}p,small,label{color:var(--mut)}input,textarea,label select{width:100%;display:block}input,textarea{direction:ltr}textarea{height:155px}input[type=checkbox]{width:auto;display:inline-block;accent-color:#344ecd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:13px;margin:12px 0}.line{padding:13px 0;border-bottom:1px solid var(--edge)}progress{accent-color:var(--mint);width:100%}summary{cursor:pointer;font-weight:bold}#toast{position:fixed;bottom:20px;left:5%;background:#113e42;color:white;max-width:90%;border-radius:12px}#toast:not(:empty){padding:14px}pre{white-space:pre-wrap;word-break:break-word}svg{max-width:100%}#offers{max-width:35%}label:has(input[type=checkbox]:checked){color:var(--mint)}@media(max-width:650px){main{padding:12px}section,article{padding:15px}nav button{padding:7px;font-size:14px}header strong{width:100%}section b{font-size:21px}}
 </style>
@@ -95,9 +95,131 @@ function draw(n=page){
  $('view').innerHTML='';[overview,offers,campaign,search,crm,assistant,content,seo,plan,earn,connections,platforms][n]()
 }
 $('lang').onchange=e=>{L=e.target.selectedIndex;save();draw()};$('offers').onchange=e=>{i=e.target.selectedIndex;draw()};act('add',()=>{i=D.push(blank())-1;save();draw(1)});act('theme',()=>{document.body.classList.toggle('dark');save()})
+const launchText='إطلاق الحملة|Launch campaign|Lancer la campagne'
+const signature=()=>JSON.stringify([o.name,o.topic,o.who,o.country,o.feature,o.limit,o.example,o.link,o.source,o.rival,o.network,o.approval,o.start])
+const current=()=>o.run?.version===signature()
+const discovery=new WeakSet(),sending=new WeakSet()
+function nextAction(){
+ let list=runPlan(),j=list.findIndex(([d],i)=>!o.tasks[i]&&d<=date())
+ if(j<0)j=list.findIndex((_,i)=>!o.tasks[i])
+ return j<0?'✓ 30/30':list[j].join(' • ')
+}
+function runNote(){
+ const rows=o.logs.filter(r=>r.day>=o.start&&r.day<=date())
+ return '<div class=line><b>'+T('المهمة المقبلة|Next task|Prochaine tâche')+'</b><p>'+E(nextAction())+'</p><small>'+T('سجل العرض منذ البداية|Offer ledger since launch|Résultats saisis depuis le lancement')+'</small><p dir=ltr>'+E(report(rows))+'</p></div>'
+}
+
+async function discover(target){
+ if(discovery.has(target))return
+ discovery.add(target)
+ const run=target.run
+ run.search='…'
+ const count=await scan(target)
+ run.search=count===undefined?'Ask HN • RSS / JSON':'Ask HN • +'+count
+ discovery.delete(target);save()
+ if(target===o&&page===2&&$('searchState')&&run===target.run){$('searchState').textContent=run.search;$('hero').querySelector('b').textContent=target.leads.length}
+}
+function launchRun(){
+ const missing=['name','topic','who','feature','limit','source','link'].filter(k=>!o[k]||(['source','link'].includes(k)&&!valid(o[k])))
+ if(missing.length){msg(T('بيانات ناقصة أو رابط غير صالح|Missing fields or invalid URL|Champs à vérifier')+' — '+missing.map(k=>T(fields[k])).join(', '));$('f'+missing[0]).focus();return}
+ if(o.approval!==2){msg('حدّد حالة العرض مقبول بعد موافقة البرنامج|Set Approved after program acceptance|Confirmez votre admission');$('approval').focus();return}
+ if(current()){draw(2);return}
+ if(!o.run&&o.tasks.some(Boolean)&&!confirm(T('إعادة ضبط جدول المهام للحملة الجديدة؟|Reset task progress for the new campaign?|Réinitialiser le calendrier ?')))return
+ if(o.run&&!confirm(T('تغيير العرض يعيد تجهيز الحملة ويلغي موافقات المسودات المحلية. لا يلغي ما أرسل سابقا. متابعة؟|Rebuild drafts and reset local approvals? Previous deliveries remain.|Recréer les brouillons et réinitialiser les validations locales ?')))return
+ if(!o.start||o.start<date())o.start=date()
+ const {name,who,topic,feature,limit}=o
+ const example=o.example||'Try a small task with sample data. Record how long it takes with your current tools, repeat it with '+name+' if a trial is available, then compare the outputs.'
+ const article=['For '+who+', the cost of switching tools includes time spent moving data and learning a new workflow. Start with a task you already perform each week.',
+ 'Where '+name+' might help',feature,'A practical test',example,'What could rule it out?',limit,
+ 'Before paying, check the plan that includes the feature you need. Add seat fees, usage charges and setup costs. Compare that total with your current monthly spend and the value of the time saved.',
+ 'If the trial does not improve the result or save enough time, keep your current setup.'].join('\n\n')
+ const title=name+' for '+who+' — a practical buying guide'
+ const posts=channels.map((channel,j)=>{
+ const body=[
+ 'Which part of choosing '+topic+' is slowing you down? One way to narrow the field is to test the same task twice. '+example,
+ 'For '+who+', I would start with one constraint. '+limit+' A practical test: '+example,
+ 'Before adding another subscription to your stack, check what '+name+' would replace. '+feature+'\n\n'+example,
+ 'What would make you switch '+topic+' tools? Here is a test for '+who+'. '+example,
+ 'Save this '+topic+' checklist\n1. Confirm the feature. '+feature+'\n2. Check the limit. '+limit+'\n3. Compare the yearly cost.',
+ 'Is '+name+' right for '+who+'?\n'+feature+'\nWatch for this limit: '+limit,
+ 'One thing to check before paying for '+name+': '+limit+'\nTry this first. '+example,
+ 'Choosing '+topic+'? Swipe through this test.\n01 / '+feature+'\n02 / '+example+'\n03 / '+limit,
+ 'Here’s the '+topic+' information you requested. '+name+' may fit because of this feature: '+feature+'\nOne limit to check: '+limit+'\nReply STOP to opt out.',
+ 'Subject: A quick test before choosing '+name+'\n\nYou asked for help comparing '+topic+'. '+feature+'\n\n'+example+'\n\nOne limitation: '+limit,
+ title+'\n\n'+article,
+ 'This week’s buying note for '+who+'\n\n'+example+'\n\nOne option to evaluate is '+name+'. '+feature+'\n\nCheck this first: '+limit,
+ title+'\n\n'+article
+ ][j]
+ return {channel,text:body+(j<2?'':'\n\n'+promo()),approved:false}
+ })
+ let run={version:signature(),id:crypto.randomUUID(),posts,title,article,meta:(name+' for '+who+'. '+feature+' Check this limit before subscribing: '+limit).slice(0,160),search:'…',slides:[name+' for '+who+'?',feature,limit,'Check the plan and test one task before paying. Affiliate link in the caption.']}
+ o.run=run;o.tasks=[]
+ save();draw(2);discover(o)
+}
+function runPlan(){
+ const steps=['SEO','Ask HN','LinkedIn','Reddit','Email','Pinterest','Report','YouTube','Quora','Facebook','WhatsApp','Instagram','Follow-up','Report','Medium','Ask HN','TikTok','Substack','Follow-up','SEO audit','Report','Ask HN','Follow-up','Review clicks','Check conversions','Inspect search terms','Review feedback','Report','Compare channels','Monthly report']
+ return steps.map((s,j)=>{let d=new Date(o.start+'T12:00:00');d.setDate(d.getDate()+j);return [d.toLocaleDateString('sv-SE'),s+' · '+o.name]})
+}
+function panel(){
+ const r=o.run,yes=r.posts.filter(p=>p.approved),done=o.tasks.filter(Boolean).length
+ $('view').innerHTML=box(launchText,runNote()+'<p>'+E(o.name)+' · '+E(o.who)+' · '+E(o.country)+'</p><progress max=13 value='+yes.length+'></progress><p>'+yes.length+'/13 '+T('مسودات وافقت عليها|approved drafts|brouillons validés')+' · '+done+'/30 '+T('مهام مكتملة|tasks completed|tâches faites')+'</p><p>'+T('كل المحتوى مسودات. ما كاين حتى نشر تلقائي من المتصفح. راجع القوانين، والإيميل والواتساب للمشتركين فقط.|Drafts only. No browser auto-posting. Check channel rules and contact subscribers only.|Brouillons uniquement. Vérifiez les règles et le consentement.')+'</p><div class=row>'+btn('rescan','بحث جديد|Rescan|Rechercher')+'<span id=searchState>'+E(r.search)+'</span>'+btn('leadList',tabs[4])+btn('agenda',tabs[8])+btn('metrics',tabs[0])+'</div><p dir=ltr>'+E(words().join(' • '))+'</p>')+
+ box('مراجعة المحتوى|Review queue|Validation',sel('review',channels.map((c,j)=>(r.posts[j].approved?'✓ ':'')+c))+'<p id=when></p>'+field('postText','English','','area')+'<div class=row>'+btn('approve','اعتماد المسودة|Approve draft|Valider','cta')+btn('copyDraft','نسخ|Copy|Copier')+btn('revoke','إلغاء الموافقة|Revoke|Annuler')+'</div><p id=delivery></p>')+
+ box('صفحة العرض والفيديو|Landing page & video|Page et vidéo','<p>'+E(r.title)+'</p>'+btn('landing','فتح مقال SEO|Open SEO article|Article SEO')+btn('movie','تصدير فيديو عمودي صامت|Export silent vertical video|Exporter une vidéo verticale muette')+'<div id=videoStatus></div>')+
+ box('التسليم|Delivery|Envoi','<p>'+T('التصدير فيه المسودات المعتمدة فقط. الإيميل يحتاج بيانات المرسل وإلغاء الاشتراك.|Export approved drafts only. Add sender details and unsubscribe before mailing.|Export des textes validés. Ajoutez identité et désabonnement.')+'</p>'+btn('pack','تصدير المعتمد|Export approved|Exporter la sélection')+(server?btn('queue','إرسال المعتمد إلى n8n|Send approved to n8n|Envoyer à n8n'):'<p>'+T('ربط n8n متاح فالنسخة المحمية فقط.|n8n requires the protected edition.|n8n nécessite la version protégée.')+'</p>')+'<p>'+E(r.receipt||'')+'</p>')
+ for(let [id,n] of [['agenda',8],['leadList',4],['metrics',0]])act(id,()=>draw(n))
+ act('rescan',()=>{if(!discovery.has(o)){$('searchState').textContent='…';discover(o)}})
+ const at=()=>$('review').selectedIndex,item=()=>r.posts[at()]
+ function display(){
+ let p=item();$('postText').value=p.text;$('when').textContent=runPlan().find(x=>x[1].startsWith(p.channel+' ·'))[0]
+ $('delivery').textContent=p.sent?T('تسلّمها الويبهوك. النشر غير مؤكد|Webhook accepted. Publishing unverified|Webhook reçu. Publication non vérifiée'):''
+ $('postText').readOnly=!!p.sent;$('approve').disabled=$('revoke').disabled=!!p.sent
+ }
+ $('review').onchange=display;display()
+ $('postText').oninput=()=>{item().text=$('postText').value;item().approved=false;$('review').options[at()].textContent=item().channel;save()}
+ function approve(v){let j=at();if(v&&!val('postText'))return;if(v&&item().text.includes(o.link)&&!item().text.includes(disclosure))return msg('Affiliate disclosure required')
+ item().approved=v;save();panel();$('review').selectedIndex=v?(j+1)%13:j;display()}
+ act('approve',()=>approve(true));act('revoke',()=>approve(false))
+ act('copyDraft',async()=>{try{await navigator.clipboard.writeText(item().text);msg('✓')}catch{$('postText').select();msg('Ctrl+C')}})
+ act('landing',()=>{if(o.article&&o.article!==r.article&&!confirm(T('تعويض مقال SEO الحالي؟|Replace the current SEO draft?|Remplacer le texte SEO ?')))return;Object.assign(o,{article:r.article,meta:r.meta,title:r.title});save();draw(7)})
+ act('movie',()=>movie(r.slides))
+ function batch(){return {id:r.id,offer:o.name,timezone:'Africa/Algiers',drafts:r.posts.filter(p=>p.approved).map(p=>({channel:p.channel,text:p.text,date:runPlan().find(x=>x[1].startsWith(p.channel+' ·'))[0]}))}}
+ act('pack',()=>{let b=batch();if(!b.drafts.length)return msg('0 / 13');file('approved.json',JSON.stringify(b,null,2),'application/json')})
+ if(server)$('queue').insertAdjacentHTML('afterend','<p>'+T('الإرسال يستثني الإيميل وواتساب وReddit وQuora. تأكد من إعدادات الجدولة في n8n.|Email, WhatsApp, Reddit and Quora excluded. Configure scheduling in n8n.|Hors e-mail, WhatsApp, Reddit et Quora. Planifiez dans n8n.')+'</p>')
+ if(server)act('queue',async()=>{
+ if(sending.has(r))return;const b=batch();b.drafts=b.drafts.filter(p=>!['Email','WhatsApp','Reddit','Quora'].includes(p.channel)&&!r.posts.find(x=>x.channel===p.channel).sent)
+ if(!b.drafts.length)return msg('No eligible drafts')
+ if(!confirm(T('إرسال هاد القنوات للويبهوك؟ ممكن ينشر حسب إعداداتك|Send to webhook? Your workflow may publish|Envoyer au webhook ? Publication possible')+'\n'+b.drafts.map(p=>p.date+' '+p.channel).join('\n')))return
+ const button=$('queue');sending.add(r);button.disabled=true
+ try{await post('/campaign',JSON.stringify(b));for(let p of b.drafts){let target=r.posts.find(x=>x.channel===p.channel);if(target.text===p.text)target.sent=true}
+ r.receipt='n8n ✓ '+b.drafts.map(p=>p.channel).join(', ');save();if(page===2&&o.run===r)panel()
+ }catch(e){msg(e.message+' • Check CAMPAIGN_WEBHOOK / n8n');button.disabled=false}finally{sending.delete(r)}
+ })
+}
+async function movie(slides){
+ const button=$('movie'),info=$('videoStatus');button.disabled=true
+ try{
+ const c=document.createElement('canvas');c.width=720;c.height=1280;c.style.width='160px';info.replaceChildren(c)
+ const g=c.getContext('2d'),stream=c.captureStream(24),rec=new MediaRecorder(stream,{mimeType:'video/webm'}),chunks=[]
+ rec.ondataavailable=e=>chunks.push(e.data)
+ rec.onstop=()=>{file('short.webm',new Blob(chunks,{type:'video/webm'}),'video/webm');stream.getTracks().forEach(t=>t.stop());button.disabled=false}
+ rec.start()
+ let start=performance.now()
+ function frame(now){
+ let f=(now-start)/5000,j=Math.min(3,Math.floor(f)),a=f-j
+ g.fillStyle=['#142849','#15483c','#372959','#172c4e'][j];g.fillRect(0,0,720,1280);g.fillStyle='#abf2d2';g.fillRect(64,1090,592*Math.min(f/4,1),10);g.font='bold 32px Arial';g.fillText(['01   BUYING GUIDE','02   FEATURE','03   LIMITATION','04   NEXT STEP'][j],64,215)
+ const lines=[''];g.font='bold 48px Arial'
+ for(let word of slides[j].split(/\s+/)){let v=lines.at(-1)+' '+word;if(g.measureText(v).width>590)lines.push(word);else lines[lines.length-1]=v.trim()}
+ g.fillStyle='white';lines.slice(0,10).forEach((v,k)=>g.fillText(v+(k===9&&lines.length>10?'…':''),64,350+62*k+25*Math.max(0,1-5*a),590))
+ if(f<4)requestAnimationFrame(frame);else rec.stop()
+ }
+ requestAnimationFrame(frame)
+ }catch{button.disabled=false;info.textContent='WebM unavailable';file('short-script.txt',slides.join('\n\n'))}
+}
+
 function offers(){
- $('view').innerHTML=box(tabs[1],platformFields()+'<p>'+T('كتب المعلومات بالإنجليزية. الحفظ تلقائي.|Enter verified details in English. Autosaved.|Renseignez les détails en anglais. Enregistrement automatique.')+'</p>'+grid(Object.entries(fields).map(([k,s])=>field('f'+k,s,o[k])).join(''))+btn('build','توليد الحملة|Generate campaign|Créer la campagne','cta'))
+ $('view').innerHTML=box(tabs[1],platformFields()+'<p>'+T('كتب المعلومات بالإنجليزية. الحفظ تلقائي.|Enter verified details in English. Autosaved.|Renseignez les détails en anglais. Enregistrement automatique.')+'</p>'+grid(Object.entries(fields).map(([k,s])=>field('f'+k,s,o[k])).join(''))+'<p>'+T('الإطلاق يجهز مسودات ويبحث بنوع البرنامج على Ask HN. لا يرسل رسائل.|Launch prepares drafts and searches Ask HN by category. No messages sent.|Préparation et recherche Ask HN par catégorie, sans envoi.')+'</p>'+btn('launch',launchText,'cta')+btn('build','معاينة القوالب|Preview templates|Aperçu'))
  setupPlatform()
+ act("launch",launchRun)
  for(let k in fields)$('f'+k).oninput=e=>{o[k]=e.target.value.trim();save()}
  act('build',()=>{if(!o.name||!o.topic||!o.who)return msg('عمّر أول 3 خانات|Fill the first 3 fields|Remplissez les 3 premiers champs');draw(2)})
 }
@@ -109,11 +231,14 @@ function draft(c){
  let hook=['What have you tried so far?','Start with a task you repeat every week.','What makes a tool worth paying for?','How does your team handle this today?','Save this buying checklist','On screen: compare the same task on two plans.','Show the result first, then the steps.','Slide 1 — Is the upgrade worth it?','Thanks for asking about your options.','Subject: '+title+'\n\nHi, here is the comparison you requested.','A practical buying guide','This week’s software checklist','A practical guide'][channels.indexOf(c)]
  return [title,hook,copy,'Try the task with sample data before subscribing.',promo(),c==='Email'?'[Sender and unsubscribe link]':''].filter(Boolean).join('\n\n')
 }
-function schedule(){let tasks=['Verify program terms','Check audience questions','Collect a real example','Write a comparison','Publish after review','Answer an open question','Review results'];return Array.from({length:30},(_,j)=>{let d=new Date(o.start+'T12:00:00');d.setDate(d.getDate()+j);return [isNaN(d)?date(j):d.toLocaleDateString('sv-SE'),tasks[j%7]+' · '+channels[Math.floor(j/7)*2]+' · '+words()[j%6]]})}
+function schedule(){if(current())return runPlan();let tasks=['Verify program terms','Check audience questions','Collect a real example','Write a comparison','Publish after review','Answer an open question','Review results'];return Array.from({length:30},(_,j)=>{let d=new Date(o.start+'T12:00:00');d.setDate(d.getDate()+j);return [isNaN(d)?date(j):d.toLocaleDateString('sv-SE'),tasks[j%7]+' · '+channels[Math.floor(j/7)*2]+' · '+words()[j%6]]})}
 function campaign(){
+ if(current())return panel()
  let text=[o.name,o.who,o.country,o.commission,words().join('\n'),...channels.map(c=>c+'\n'+(o.notes[c]||draft(c))),...schedule().map(r=>r.join(' '))].join('\n\n')
  $('view').innerHTML=box(tabs[2],'<p>'+E(net(o))+' · '+approval()[o.approval||0]+' · DZ '+check()[o.dz||0]+' · '+T('السحب|Payout|Retrait')+' '+check()[o.withdraw||0]+'</p><p>'+E([o.who,o.country,o.commission].filter(Boolean).join(' • '))+'</p>'+btn('export','تحميل الحملة|Export campaign|Exporter','cta')+grid([3,6,7,8].map(j=>btn('go'+j,tabs[j])).join(''))+'<pre dir=ltr>'+E(words().join('\n'))+'</pre>'+channels.map(c=>'<details class=line><summary>'+c+'</summary><pre dir=ltr>'+E(o.notes[c]||draft(c))+'</pre></details>').join(''))
  act('export',()=>file('campaign.txt',text));for(let j of [3,6,7,8])act('go'+j,()=>draw(j))
+ $('view').insertAdjacentHTML('afterbegin',box(launchText,(o.run?'<p>'+T('تبدلت المعلومات، راجع العرض وأعد الإطلاق|Offer changed. Review and relaunch|Offre modifiée, relancez la campagne')+'</p>':'')+btn('toOffer',tabs[1],'cta')))
+ act('toOffer',()=>draw(1))
 }
 function search(){
  let q=o.topic||o.name||'software',r=o.rival||o.name||q,queries=['"looking for" "'+q+'"','"recommend" "'+q+'"','"alternative to" "'+r+'"','"too expensive" "'+r+'"','"switching from" "'+r+'"','"struggling with" "'+q+'"']
@@ -137,7 +262,7 @@ async function scan(x){
  let res=await fetch('https://hn.algolia.com/api/v1/search_by_date?tags=ask_hn&hitsPerPage=50&numericFilters=created_at_i%3E'+(Math.floor(Date.now()/1000)-2592000)+'&query='+encode(x.topic),{credentials:'omit',signal:AbortSignal.timeout(25000)})
  let n=0
  for(let h of (await res.json()).hits)if(h.title&&addLead('https://news.ycombinator.com/item?id='+encode(h.objectID),h.title,'',x))n++
- save();msg('Ask HN · +'+n);if(n&&page===3&&x===o)draw()
+ save();msg('Ask HN · +'+n);if(n&&page===3&&x===o)draw();return n
  }catch{msg('Ask HN unavailable • RSS / JSON')}}
 setInterval(()=>D.filter(x=>x.watch===true).forEach(scan),3600000)
 function crm(){
@@ -180,7 +305,7 @@ function seo(){
 }
 function plan(){
  $('view').innerHTML=box(tabs[8],field('start','تاريخ البداية|Start|Début',o.start,'date')+btn('ics','Calendar .ics')+schedule().map(([d,t],j)=>'<div class=line><label><input type=checkbox id=t'+j+' '+(o.tasks[j]?'checked':'')+'> '+E(d+' • '+t)+'</label></div>').join(''))
- $('start').onchange=()=>{if(val('start')){o.start=val('start');save();draw()}}
+ if(current())$('start').disabled=true;$('start').onchange=()=>{if(val('start')){o.start=val('start');save();draw()}}
  schedule().forEach((_,j)=>$('t'+j).onchange=e=>{o.tasks[j]=e.target.checked;save()})
  act('ics',()=>file('PartnerDesk.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PartnerDesk//Planner//EN',...schedule().flatMap(([d,t],j)=>['BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@partnerdesk','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+d.replaceAll('-',''),'SUMMARY:'+t.replace(/[\r\n,;\\]/g,' '),'END:VEVENT']),'END:VCALENDAR',''].join('\r\n'),'text/calendar'))
 }
