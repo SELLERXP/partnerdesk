@@ -3,25 +3,98 @@
 *{box-sizing:border-box}body{--bg:#f3f5f8;--card:white;--ink:#152641;--mut:#52647d;--edge:#dfe5ee;--blue:#344ecd;--mint:#087967;margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Arial,sans-serif}body.dark{--bg:#101927;--card:#1b2940;--ink:#f2f6ff;--mut:#b3c0d6;--edge:#364661;--blue:#99abff;--mint:#78e2bc}header,nav,section,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:16px 4%;background:var(--card);border-bottom:1px solid var(--edge)}header strong{margin-inline-end:auto;color:var(--blue);font:bold 23px Arial}main{max-width:1160px;margin:auto;padding:24px}nav{gap:4px;margin:18px 0}button,a,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:10px;padding:9px 13px;background:var(--card);max-width:100%;min-width:0}button,a{cursor:pointer;font-weight:600;text-decoration:none}a{color:var(--blue);display:inline-block}button:hover,a:hover{border-color:var(--blue)}nav button{background:transparent;border-color:transparent;color:var(--mut)}.on,.cta{color:white;background:#364fd3}section{background:#142849;color:#fff;border-radius:20px;padding:24px;justify-content:space-between}section b{color:#97edcd;font-size:28px;display:block}section h2{margin:0}article{background:var(--card);border:1px solid var(--edge);padding:22px;border-radius:16px;margin:14px 0;overflow-wrap:anywhere}h2,h3,p{margin:0 0 12px}p,small,label{color:var(--mut)}input,textarea,label select{width:100%;display:block}input,textarea{direction:ltr}textarea{height:155px}input[type=checkbox]{width:auto;display:inline-block;accent-color:#344ecd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:13px;margin:12px 0}.line{padding:13px 0;border-bottom:1px solid var(--edge)}progress{accent-color:var(--mint);width:100%}summary{cursor:pointer;font-weight:bold}#toast{position:fixed;bottom:20px;left:5%;background:#113e42;color:white;max-width:90%;border-radius:12px}#toast:not(:empty){padding:14px}pre{white-space:pre-wrap;word-break:break-word}svg{max-width:100%}#offers{max-width:35%}label:has(input[type=checkbox]:checked){color:var(--mint)}@media(max-width:650px){main{padding:12px}section,article{padding:15px}nav button{padding:7px;font-size:14px}header strong{width:100%}section b{font-size:21px}}
 </style>
 <header><strong dir=ltr>◩ PartnerDesk</strong><select id=offers aria-label=Offers></select><button id=add>＋</button><button id=theme aria-label=Theme>◐</button><select id=lang aria-label=Language><option>العربية</option><option>English</option><option>Français</option></select></header>
-<main><section id=hero></section><nav></nav><div id=view></div><small id=foot></small></main><div role=status id=toast></div>
+<main><div id=undoBox role=status></div><section id=hero></section><nav></nav><div id=view></div><small id=foot></small></main><div role=status id=toast></div>
 <script>
 'use strict'
 const server=true, $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),encode=encodeURIComponent
 function valid(x){try{return new URL(x).protocol==='https:'}catch{return false}}
 function date(d=0){let x=new Date();x.setDate(x.getDate()+d);return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-const blank=()=>({leads:[],logs:[],tasks:[],notes:{},start:date()}),key='pdStudio3'
+const blank=()=>({leads:[],logs:[],tasks:[],notes:{},start:date()}),key='pdStudio4'
 function clean(arr){
  if(!Array.isArray(arr)||!arr.length)throw Error()
  return arr.map(x=>{
+ if(!x||typeof x!=='object'||Array.isArray(x))throw Error()
  let v={...blank(),...x}
+ if(v.run&&(!Array.isArray(v.run.posts)||v.run.posts.length!==13||v.run.posts.some(p=>typeof p.text!=='string')))throw Error()
+ if(v.start&&typeof v.start!=='string')throw Error()
  if(v.network!=null&&typeof v.network!=='string'||v.currency!=null&&typeof v.currency!=='string')throw Error()
  if(![v.leads,v.logs,v.tasks].every(Array.isArray)||!v.notes||typeof v.notes!=='object'||!v.leads.every(l=>valid(l.url)&&typeof l.need==='string'&&typeof l.day==='string'&&[0,1,2,3].includes(l.stage))||!v.logs.every(r=>typeof r.day==='string'&&typeof r.channel==='string'&&['clicks','sales','pending','approved','paid'].every(k=>Number.isFinite(r[k])&&r[k]>=0)))throw Error()
  return v})
 }
 let D=[blank()],i=0,L=0,page=1,o,locked=false,timer
-try{let old=localStorage[key]||localStorage[server?'partnerdesk1':'partnerdeskOffline1'];if(old)D=clean(JSON.parse(old));L=Number(localStorage.pdl)||0;document.body.classList.toggle('dark',localStorage.pdt==='1');if(D[0].name)page=0}catch{locked=true}
+const legacy=['pdStudio3','partnerdesk1','partnerdeskOffline1']
+function normalize(arr){
+ const seen=new Set()
+ for(let a of arr)for(let row of [a,...a.logs,...a.leads]){
+ if(typeof row.id!=='string'||!row.id||seen.has(row.id))row.id=crypto.randomUUID()
+ seen.add(row.id)
+ }
+ return arr
+}
+function migrate(raw){
+ const all=[],known=new Set()
+ for(let name of legacy){
+ if(raw[name]==null)continue
+ const rows=JSON.parse(raw[name])
+ if(!Array.isArray(rows))throw Error()
+ const group=rows.filter(x=>!known.has(JSON.stringify(x)))
+ rows.forEach(x=>known.add(JSON.stringify(x)))
+ all.push(...group)
+ }
+ return normalize(clean(all.length?all:[blank()]))
+}
+const packData=()=>JSON.stringify({schemaVersion:4,offers:normalize(D)})
+function unpack(s){
+ const x=JSON.parse(s)
+ if(Array.isArray(x))return normalize(clean(x))
+ if(x?.schemaVersion!==4)throw Error()
+ return normalize(clean(x.offers))
+}
+let raw={},previous
+function boot(){
+ try{
+ raw=Object.fromEntries([...legacy,key,'pdPrevious','pdOriginal'].map(k=>[k,localStorage.getItem(k)]))
+ previous=raw.pdPrevious
+ if(raw[key]!=null)D=unpack(raw[key])
+ else{
+ if(legacy.some(k=>raw[k]!=null)&&!raw.pdOriginal)localStorage.pdOriginal=JSON.stringify(raw)
+ D=migrate(raw);localStorage[key]=packData()
+ }
+ L=[0,1,2].includes(+localStorage.pdl)?+localStorage.pdl:0
+ document.body.classList.toggle('dark',localStorage.pdt==='1')
+ if(D[0].name)page=0
+ }catch{locked=true}
+ if(locked)recover();else draw()
+}
+function recover(){
+ $('view').innerHTML=box('تعذر قراءة البيانات|Data recovery|Récupération',btn('raw','تنزيل البيانات الخام|Download raw data|Télécharger les données brutes')+btn('recover','استعادة النسخة السابقة|Restore previous|Restaurer la copie précédente'))
+ act('raw',()=>file('recovery.json',JSON.stringify(raw),'application/json'))
+ act('recover',async()=>{try{
+ D=unpack(previous);localStorage['pdDamaged'+Date.now()]=JSON.stringify(raw);localStorage[key]=packData();location.reload()
+ }catch{msg('النسخة غير متوفرة أو تالفة|Backup missing or invalid|Sauvegarde absente ou incorrecte')}})
+}
+function safeCSV(value){
+ const s=String(value)
+ return '"'+(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+}
+function removeRow(arr,row){
+ const modal=document.createElement('dialog')
+ modal.innerHTML='<p>'+T('تأكيد الحذف؟|Confirm deletion?|Confirmer la suppression ?')+'</p>'+btn('cancel','إلغاء|Cancel|Annuler')+btn('yes','حذف|Delete|Supprimer')
+ document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal()
+ act('cancel',()=>modal.close())
+ act('yes',()=>{
+ modal.close();const index=arr.indexOf(row),parent=o
+ if(index<0)return
+ arr.splice(index,1)
+ if(arr===D){if(!D.length)D.push(blank());i=Math.min(i,D.length-1)}
+ save();draw()
+ $('undoBox').innerHTML=btn('undo','تراجع عن الحذف|Undo deletion|Annuler la suppression')
+ act('undo',()=>{arr.splice(index,0,row);i=Math.max(0,D.indexOf(parent));$('undoBox').replaceChildren();save();draw()})
+ })
+}
+const delLabel='حذف|Delete|Supprimer'
 const T=s=>s.split('|')[L]||s.split('|')[0],msg=s=>{clearTimeout(timer);$('toast').textContent=T(s);timer=setTimeout(()=>$('toast').textContent='',4400)}
-function save(){try{if(locked)throw Error();let prior=localStorage[key];if(prior&&localStorage.pdDate!==date()){localStorage.pdPrevious=prior;localStorage.pdDate=date()}localStorage[key]=JSON.stringify(D);localStorage.pdl=L;localStorage.pdt=document.body.classList.contains('dark')?'1':'0'}catch{msg('الحفظ معطل، صدّر نسخة|Storage unavailable. Export a backup|Stockage indisponible. Exportez vos données')}}
+function save(){try{if(locked)throw Error();let prior=localStorage[key];if(prior&&localStorage.pdDate!==date()){localStorage.pdPrevious=prior;localStorage.pdDate=date()}localStorage[key]=packData();localStorage.pdl=L;localStorage.pdt=document.body.classList.contains('dark')?'1':'0'}catch{msg('الحفظ معطل، صدّر نسخة|Storage unavailable. Export a backup|Stockage indisponible. Exportez vos données')}}
 const networks=new Map(Object.entries({
 'Impact':'https://impact.com/','CJ Affiliate':'https://www.cj.com/',Digistore24:'https://www.digistore24.com/',ClickBank:'https://www.clickbank.com/',WarriorPlus:'https://warriorplus.com/',JVZoo:'https://www.jvzoo.com/','Systeme.io':'https://systeme.io/affiliate-program',GetResponse:'https://www.getresponse.com/affiliate-programs',PartnerStack:'https://partnerstack.com/marketplace',Awin:'https://www.awin.com/',Admitad:'https://www.admitad.com/',Amazon:'https://affiliate-program.amazon.com/',Rakuten:'https://rakutenadvertising.com/','Direct':'','COD':''}))
 const net=x=>x.network||(x.partnerKey?'PartnerStack':T('غير محددة|Unassigned|Non classée'))
@@ -43,7 +116,7 @@ function platforms(){
  D.forEach((x,j)=>{let id=net(x).toLowerCase()+' '+cur(x);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(j)})
  $('view').innerHTML=box(tabs[11],'<p>'+T('الأرقام من سجلاتك، مفصولة حسب المنصة والعملة. حالات القبول والسحب تملأها أنت.|Manual records by network and currency. Eligibility and payouts are self-reported.|Données manuelles par réseau et devise. Éligibilité à confirmer.')+'</p>'+[...groups.values()].map(ids=>{
  const x=D[ids[0]],total=ids.reduce((n,j)=>n+sum(D[j].logs,'paid'),0)
- return '<div class=line><b>'+E(net(x))+' · '+cur(x)+' '+total.toFixed(2)+'</b>'+ids.map(j=>{let a=D[j],v=sum(a.logs,'paid'),rate=cur(a)==='DZD'?1:Number(a.fx);return '<div class=line>'+btn('choose'+j,String(a.name||'#'+(j+1)).replaceAll('|',' '))+' '+approval()[a.approval||0]+' · DZ '+check()[a.dz||0]+' · '+T('السحب|Payout|Retrait')+' '+check()[a.withdraw||0]+' · '+cur(a)+' '+v.toFixed(2)+(rate>0&&cur(a)!=='DZD'?' ≈ '+(v*rate).toFixed(2)+' DZD':'')+'</div>'}).join('')+'</div>'
+ return '<div class=line><b>'+E(net(x))+' · '+cur(x)+' '+total.toFixed(2)+'</b>'+ids.map(j=>{let a=D[j],v=sum(a.logs,'paid'),rate=cur(a)==='DZD'?1:Number(a.fx);return '<div class=line>'+btn('choose'+j,String(a.name||'#'+(j+1)).replaceAll('|',' '))+' '+E(approval()[a.approval||0])+' · DZ '+check()[a.dz||0]+' · '+T('السحب|Payout|Retrait')+' '+check()[a.withdraw||0]+' · '+cur(a)+' '+v.toFixed(2)+(rate>0&&cur(a)!=='DZD'?' ≈ '+(v*rate).toFixed(2)+' DZD':'')+'</div>'}).join('')+'</div>'
  }).join(''))+box('دليل المنصات|Directory|Annuaire','<p>'+T('روابط رسمية للبحث. ماشي ضمان لقبول الجزائر.|Check local eligibility with each provider.|Vérifiez les conditions locales.')+'</p><div class=row>'+[...networks].map(([n,url])=>link(url,n)).join('')+'</div>')
  D.forEach((_,j)=>act('choose'+j,()=>{i=j;draw(1)}))
 }
@@ -86,7 +159,7 @@ function file(n,s,type='text/plain'){let a=document.createElement('a');a.href=UR
 const fields={name:'البرنامج|Product|Produit',topic:'نوع البرنامج|Category|Catégorie',who:'الجمهور|Audience|Public',country:'السوق|Market|Marché',feature:'ميزة موثقة|Verified benefit|Avantage vérifié',limit:'قيد مهم|Limitation|Limite',source:'المصدر الرسمي|Official source|Source officielle',link:'رابط العمولة|Affiliate URL|Lien affilié',rival:'المنافس|Competitor|Concurrent',commission:'شروط العمولة|Commission terms|Conditions',example:'مثال عملي|Worked example|Exemple concret',published:'عنوان الصفحة بعد النشر|Published URL|URL publiée'}
 const channels=['Reddit','Quora','LinkedIn','Facebook','Pinterest','YouTube','TikTok','Instagram','WhatsApp','Email','Medium','Substack','SEO'],stages=()=>['جديد|New|Nouveau','تواصلت|Contacted|Contacté','تحويل|Converted|Converti','مغلق|Closed|Fermé'].map(T)
 const due=l=>l.stage<2&&l.day&&l.day<=date(),sum=(a,k)=>Math.round(a.reduce((s,r)=>s+r[k],0)*100)/100,usd=x=>cur(o)+' '+x.toFixed(2)
-function draw(n=page){
+function draw(n=page){if(locked)return recover();
  page=n;o=D[i];document.documentElement.dir=L?'ltr':'rtl';document.documentElement.lang=['ar','en','fr'][L];$('lang').selectedIndex=L
  $('offers').innerHTML=D.map((a,j)=>'<option>'+E(net(a)+' · '+(a.name||'#'+(j+1)))+'</option>').join('');$('offers').selectedIndex=i
  $('hero').innerHTML='<div><span>'+date()+'</span><h2>'+E(o.name||T('أول حملة|First campaign|Première campagne'))+'</h2></div>'+[[o.leads.length,tabs[4]],[o.leads.filter(due).length,'متابعة مستحقة|Due now|À relancer'],[sum(o.logs,'clicks'),'النقرات|Clicks|Clics'],[usd(sum(o.logs,'paid')),'المدفوع|Paid|Versé']].map(([v,s])=>'<div>'+T(s)+'<b dir=ltr>'+v+'</b></div>').join('')
@@ -218,6 +291,7 @@ async function movie(slides){
 
 function offers(){
  $('view').innerHTML=box(tabs[1],platformFields()+'<p>'+T('كتب المعلومات بالإنجليزية. الحفظ تلقائي.|Enter verified details in English. Autosaved.|Renseignez les détails en anglais. Enregistrement automatique.')+'</p>'+grid(Object.entries(fields).map(([k,s])=>field('f'+k,s,o[k])).join(''))+'<p>'+T('الإطلاق يجهز مسودات ويبحث بنوع البرنامج على Ask HN. لا يرسل رسائل.|Launch prepares drafts and searches Ask HN by category. No messages sent.|Préparation et recherche Ask HN par catégorie, sans envoi.')+'</p>'+btn('launch',launchText,'cta')+btn('build','معاينة القوالب|Preview templates|Aperçu'))
+ $('view').insertAdjacentHTML('beforeend',btn('removeOffer',delLabel));act('removeOffer',()=>removeRow(D,o))
  setupPlatform()
  act("launch",launchRun)
  for(let k in fields)$('f'+k).oninput=e=>{o[k]=e.target.value.trim();save()}
@@ -272,8 +346,8 @@ function crm(){
  function list(){
  $('list').innerHTML=''
  for(let l of [...o.leads].filter(l=>l.need.toLowerCase().includes(val('filter').toLowerCase())).sort((a,b)=>Number(!!due(b))-Number(!!due(a))||score(b.need)-score(a.need))){
- let j=o.leads.indexOf(l);$('list').insertAdjacentHTML('beforeend','<div class=line>'+link(l.url,new URL(l.url).hostname)+' <b>'+score(l.need)+'/100</b> '+(due(l)?'⏰':'')+'<p dir=auto>'+E(l.need)+'</p>'+grid(sel('s'+j,stages(),l.stage)+field('d'+j,'📅',l.day,'date')+btn('respond'+j,'رد|Reply|Répondre'))+'</div>')
- $('s'+j).onchange=e=>{l.stage=e.target.selectedIndex;save();draw()};$('d'+j).onchange=e=>{l.day=e.target.value;save();draw()};act('respond'+j,()=>{draw(6);$('channel').selectedIndex=0;$('copy').value='You mentioned “'+l.need+'”. Which constraint matters most to you?\n'+(o.feature?o.name+' — '+o.feature+'\n'+(o.limit||''):'');$('copy').oninput()})
+ let j=o.leads.indexOf(l);$('list').insertAdjacentHTML('beforeend','<div class=line>'+link(l.url,new URL(l.url).hostname)+' <b>'+score(l.need)+'/100</b> '+(due(l)?'⏰':'')+'<p dir=auto>'+E(l.need)+'</p>'+grid(sel('s'+j,stages(),l.stage)+field('d'+j,'📅',l.day,'date')+btn('delLead'+j,delLabel)+btn('respond'+j,'رد|Reply|Répondre'))+'</div>')
+ $('s'+j).onchange=e=>{l.stage=e.target.selectedIndex;save();draw()};$('d'+j).onchange=e=>{l.day=e.target.value;save();draw()};act('delLead'+j,()=>removeRow(o.leads,l));act('respond'+j,()=>{draw(6);$('channel').selectedIndex=0;$('copy').value='You mentioned “'+l.need+'”. Which constraint matters most to you?\n'+(o.feature?o.name+' — '+o.feature+'\n'+(o.limit||''):'');$('copy').oninput()})
  }}
  $('filter').oninput=list;list()
 }
@@ -321,19 +395,22 @@ function overview(){
  $('view').innerHTML=box('آخر 7 أيام|Last 7 days|7 derniers jours','<p dir=ltr>'+report(week())+'</p>'+btn('report','تحميل التقرير|Export report|Exporter')+btn('next',tabs[4],'cta'))+box('هدف الشهر|Monthly target|Objectif mensuel',field('goal',cur(o),o.goal,'number')+'<progress id=meter max="'+(+o.goal||1)+'" value="'+(o.goal?total:0)+'"></progress>'+usd(total))+box('المدفوع حسب العرض|Paid by offer|Revenus par offre',rank(D.filter(x=>cur(x)===cur(o)).map((x,j)=>[x.name||'#'+(j+1),sum(x.logs,'paid')])))+box('المدفوع حسب القناة|Paid by channel|Revenus par canal',rank([...new Set(o.logs.map(r=>r.channel))].map(c=>[c,sum(o.logs.filter(r=>r.channel===c),'paid')])))
  $('goal').onchange=()=>{o.goal=Math.max(0,+val('goal'));save();draw()};act('next',()=>draw(4));act('report',()=>file('week.txt',[date(),o.name,report(week()),JSON.stringify(week(),null,2)].join('\n')))
 }
-function earn(){
- $('view').innerHTML=box(tabs[9],'<p dir=ltr>'+report(o.logs)+'</p><p>'+T('دخل مجموع كل نهار وقناة بعملة العرض. نفس التاريخ والقناة كيتحدّثو. فرّق المقبول غير المدفوع على المدفوع.|Enter daily totals in the offer currency by channel. Same date and channel replace the row. Approved excludes paid.|Totaux du jour dans la devise choisie. Même date et canal remplacent la ligne. Approuvé exclut versé.')+'</p>'+sel('channel',[...new Set([...channels,...o.logs.map(r=>r.channel)])])+grid(field('day','📅',date(),'date')+metrics.map(k=>field(k,k,0,'number')).join(''))+btn('record','حفظ|Save|Enregistrer','cta')+o.logs.map((r,j)=>'<div class=line>'+btn('edit'+j,'✎')+' '+E(r.day+' '+r.channel+' '+report([r]))+'</div>').join(''))
+function earn(){let editing=null
+ $('view').innerHTML=box(tabs[9],'<p dir=ltr>'+report(o.logs)+'</p><p>'+T('دخل مجموع كل نهار وقناة بعملة العرض. نفس التاريخ والقناة كيتحدّثو. فرّق المقبول غير المدفوع على المدفوع.|Enter daily totals in the offer currency by channel. Same date and channel replace the row. Approved excludes paid.|Totaux du jour dans la devise choisie. Même date et canal remplacent la ligne. Approuvé exclut versé.')+'</p>'+sel('channel',[...new Set([...channels,...o.logs.map(r=>r.channel)])])+grid(field('day','📅',date(),'date')+metrics.map(k=>field(k,k,0,'number')).join(''))+btn('record','حفظ|Save|Enregistrer','cta')+o.logs.map((r,j)=>'<div class=line>'+btn('delLog'+j,delLabel)+btn('edit'+j,'✎')+' '+E(r.day+' '+r.channel+' '+report([r]))+'</div>').join(''))
+ o.logs.forEach((r,j)=>act("delLog"+j,()=>removeRow(o.logs,r)))
  csvUI()
  act('record',()=>{let r={day:val('day'),channel:val('channel')};if(!r.day)return
  for(let k of metrics){r[k]=+val(k);if(!val(k)||r[k]<0||(['clicks','sales'].includes(k)&&!Number.isInteger(r[k])))return msg('Invalid '+k)}
- let j=o.logs.findIndex(x=>x.day===r.day&&x.channel===r.channel);if(j<0)o.logs.push(r);else o.logs[j]=r;save();draw()})
- o.logs.forEach((r,j)=>act('edit'+j,()=>{for(let k of ['channel','day',...metrics])$(k).value=r[k]}))
+ let j=o.logs.findIndex(x=>x.day===r.day&&x.channel===r.channel);if(editing&&j>=0&&o.logs[j].id!==editing)return msg('السجل موجود|Entry exists|Entrée existante')
+ if(editing)j=o.logs.findIndex(x=>x.id===editing)
+ if(j<0)o.logs.push(r);else Object.assign(o.logs[j],r);save();draw()})
+ o.logs.forEach((r,j)=>act('edit'+j,()=>{editing=r.id;for(let k of ['channel','day',...metrics])$(k).value=r[k]}))
 }
 async function post(url,body){let r=await fetch(url,{method:'POST',headers:{'X-Desk':'sync','Content-Type':'text/plain'},body});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 function connections(){
  $('view').innerHTML=box(tabs[10],btn('backup','نسخة احتياطية|Backup|Sauvegarde','cta')+field('restore','استيراد كعروض إضافية|Import as new offers|Importer en nouvelles offres','','file')+'<p>'+T('النسخة الاحتياطية خاصة. ما تنشرهاش.|Keep backups private.|Gardez la sauvegarde privée.')+'</p>'+link('https://www.google.com/alerts','Google Alerts'))+(server?box('PartnerStack',field('token','Partner API key','','password')+btn('sync','Sync')+'<div id=partners></div><pre id=rewards></pre>')+box('n8n','<p>'+T('إرسال ملخص الأسبوع بلا معلومات الزبناء|Send weekly totals without lead details|Envoyer les totaux sans contacts')+'</p>'+btn('hook','Send report')):'')
  if(!locked&&localStorage.pdPrevious){$('backup').insertAdjacentHTML('afterend',btn('prior','النسخة السابقة|Previous snapshot|Copie précédente'));act('prior',()=>file('previous-private.json',localStorage.pdPrevious,'application/json'))}
- act('backup',()=>file('private.json',JSON.stringify(D),'application/json'));$('restore').onchange=async e=>{try{let a=clean(JSON.parse(await e.target.files[0].text()));i=D.length;D=D.concat(a);save();draw(1)}catch{msg('Invalid backup')}}
+ act('backup',()=>file('private.json',packData(),'application/json'));$('restore').onchange=async e=>{try{let a=unpack(await e.target.files[0].text());i=D.length;D=D.concat(a);save();draw(1)}catch{msg('Invalid backup')}}
  if(!server)return
  act('hook',async()=>{try{await post('/report',JSON.stringify({date:date(),offer:o.name,summary:report(week())}));msg('✓')}catch(e){msg(e.message)}})
  act('sync',async()=>{let token=val('token');$('token').value='';$('partners').replaceChildren();$('rewards').textContent='…'
@@ -344,5 +421,5 @@ function connections(){
  $('rewards').textContent=Array.isArray(d.rewards)?'Account rewards '+(d.rewards[1]?'(partial)':'')+'\n'+d.rewards[0].map(([name,s,n,c])=>[name,s,n/100,c].join(' · ')).join('\n'):d.rewards
  }catch(e){msg(e.message);if($('rewards'))$('rewards').textContent=''}})
 }
-draw();if(locked)msg('Storage unavailable')
+boot()
 </script></html>
