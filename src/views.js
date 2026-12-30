@@ -1573,7 +1573,7 @@ async function movie(slides) {
     rec.start();
     let start = performance.now();
     function frame(now) {
-      let f = (now - start) / 5000,
+      let f = Math.max(0, now - start) / 5000,
         j = Math.min(3, Math.floor(f)),
         a = f - j;
       g.fillStyle = ["#142849", "#15483c", "#372959", "#172c4e"][j];

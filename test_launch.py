@@ -29,7 +29,19 @@ with sync_playwright() as p:
    t.once('dialog',lambda d:d.dismiss());c('queue');assert not sent
    t.once('dialog',lambda d:d.accept());c('queue');t.wait_for_selector('text=n8n ✓ LinkedIn');assert len(sent)==1
   else:
-   with t.expect_download(timeout=30000) as d:c('movie')
+   # A frame timestamp can precede performance.now() at recording start.
+   t.evaluate('''() => {
+     const raf = window.requestAnimationFrame.bind(window);
+     window.requestAnimationFrame = cb => {
+       if (!document.querySelector("#movie")?.disabled) return raf(cb);
+       window.requestAnimationFrame = raf;
+       window.earlyFrame = true;
+       return raf(() => cb(0));
+     };
+   }''')
+   with t.expect_download(timeout=60000) as d:c('movie')
+   assert t.evaluate('window.earlyFrame')
+   assert d.value.suggested_filename.endswith('.webm')
    assert d.value.path().stat().st_size>10000
   c('landing');assert 'practical test' in t.input_value('#article')
   c('n8');assert t.locator('[type=checkbox]').count()==30
