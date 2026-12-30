@@ -1,5 +1,5 @@
 const prefix = "pd:" + self.registration.scope;
-const cacheName = prefix + "bdc5303d4430fa43";
+const cacheName = prefix + "c763daacb97e9f4d";
 const root = self.registration.scope;
 self.addEventListener("install", (e) =>
   e.waitUntil(

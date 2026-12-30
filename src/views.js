@@ -2519,6 +2519,110 @@ async function post(url, body) {
   if (!r.ok) throw Error("HTTP " + r.status);
   return r.json();
 }
+function syncControls() {
+  $("view").insertAdjacentHTML(
+    "beforeend",
+    box(
+      "مزامنة D1 اختيارية|Optional D1 sync|Synchronisation D1 facultative",
+      "<p>" +
+        T(
+          "تحتاج قاعدة مرتبطة. استخدم كلمة مرور النسخة نفسها على الجهازين. المعاينة تحفظ لك ملفاً من السحابة. استبدال الجهاز يتطلب التأكيد.|Requires D1. Use the same backup password on both devices. Preview downloads a copy. Replacement requires confirmation.|D1 requis. Même mot de passe sur les appareils. La prévisualisation télécharge une copie. Confirmez tout remplacement.",
+        ) +
+        "</p>" +
+        btn("readCloud", "معاينة نسخة السحابة|Preview remote|Voir la copie") +
+        btn("writeCloud", "رفع نسخة مشفرة|Push encrypted|Envoyer chiffré") +
+        btn(
+          "pullCloud",
+          "استعادة المعاينة|Restore preview|Restaurer la copie",
+        ) +
+        "<p role=status id=syncInfo></p>",
+    ),
+  );
+  const info = $("syncInfo");
+  let snapshot;
+  const failure = (e) =>
+    (info.textContent =
+      e.message === "HTTP 409"
+        ? T(
+            "تعارض. النسختان محفوظتان. عاين نسخة الخادم قبل الاختيار.|Conflict. Both versions retained. Preview remote before choosing.|Conflit. Les deux copies sont conservées. Vérifiez la version distante.",
+          )
+        : T(
+            "تحقق من ربط D1 وكلمة المرور وحجم الملف|Check D1, password and size|Vérifiez D1, le mot de passe et la taille",
+          ));
+  act("readCloud", async () => {
+    try {
+      const r = await post("/vault", JSON.stringify({ action: "read" }));
+      if (!r.payload) {
+        info.textContent = T("لا نسخة|Empty|Vide");
+        return;
+      }
+      const remote = unpack(await unseal(r.payload, $("phrase").value));
+      snapshot = { remote, version: r.version };
+      info.textContent =
+        "#" +
+        r.version +
+        " • " +
+        r.updated_at +
+        " • " +
+        remote.map((x) => x.name || "—").join(", ");
+      file("cloud.pdesk", r.payload, "application/json");
+    } catch (e) {
+      failure(e);
+    }
+  });
+  act("writeCloud", async () => {
+    try {
+      let base = Number(localStorage.pdSyncVersion || 0);
+      if (snapshot && snapshot.version !== base) {
+        if (
+          !confirm(
+            T(
+              "تأكيد اعتماد النسخة المحلية فوق نسخة الخادم المعروضة؟|Replace the previewed cloud revision with local data?|Remplacer la version distante par les données locales ?",
+            ),
+          )
+        )
+          return;
+        base = snapshot.version;
+      }
+      const payload = await seal(packData(), $("phrase").value);
+      const r = await post(
+        "/vault",
+        JSON.stringify({ action: "write", version: base, payload }),
+      );
+      localStorage.pdSyncVersion = String(r.version);
+      snapshot = null;
+      info.textContent = "✓ #" + r.version;
+    } catch (e) {
+      failure(e);
+    }
+  });
+  act("pullCloud", async () => {
+    if (!snapshot) return msg("عاين أولاً|Preview first|Prévisualisez la copie");
+    if (
+      !confirm(
+        T(
+          "استبدال البيانات المحلية مع حفظ نسخة؟|Back up and replace local data?|Sauvegarder puis remplacer les données locales ?",
+        ),
+      )
+    )
+      return;
+    try {
+      const remote = snapshot;
+      await writes;
+      if (locked) throw Error();
+      const data = JSON.stringify({ schemaVersion: 4, offers: remote.remote });
+      await commit(
+        { current: data, ["beforeSync" + Date.now()]: currentRaw },
+        currentRaw,
+      );
+      localStorage.pdSyncVersion = String(remote.version);
+      location.reload();
+    } catch (e) {
+      failure(e);
+    }
+  });
+}
+
 function connections() {
   $("view").innerHTML =
     box(
@@ -2612,6 +2716,7 @@ function connections() {
     }
   };
   if (!server) return;
+  syncControls();
   act("hook", async () => {
     try {
       await post(

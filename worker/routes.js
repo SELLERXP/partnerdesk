@@ -1,3 +1,4 @@
+import { sync } from "./sync.js";
 async function collect(route, token) {
   const rows = [];
   for (let cursor = "", page = 0; page < 20; page++) {
@@ -49,6 +50,7 @@ export async function route(request, env, t, index, nonce) {
       "/ai",
       "/report",
       "/sync",
+      "/vault",
       "/campaign",
     ].includes(url.pathname)
   )
@@ -166,6 +168,8 @@ ${error ? '<p role=alert style="color:#ac2434">' + t("invalid") + "</p>" : ""}
     return request.method === "GET" && url.pathname === "/"
       ? login()
       : new Response("Sign in", { status: 401, headers });
+  if (url.pathname === "/vault" && request.headers.get("X-Desk") === "sync")
+    return sync(request, env, headers);
   if (request.method === "GET" && url.pathname === "/") {
     const page = await env.ASSETS.fetch(new Request(url.href));
     return new Response(
