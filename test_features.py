@@ -1,8 +1,9 @@
+from browser_setup import browser
 from playwright.sync_api import sync_playwright
 import http.server,threading,functools
 with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory='docs')) as server,sync_playwright() as p:
  threading.Thread(target=server.serve_forever,daemon=True).start()
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=browser(p)
  t=b.new_page();t.set_default_timeout(4500)
  t.goto('http://127.0.0.1:'+str(server.server_port));c=lambda x:t.click('#'+x)
  t.fill('#flink','https://example.org/?ref=123');t.fill('#sourceTag','test');c('createTag')
