@@ -1,3 +1,4 @@
+import {openVault,readVault,commit,seal,unseal} from './vault.js'
 import { listTools } from "./interface.js";
 import { translate } from "./i18n.js";
 import { safeCSV, parseCSV } from "./csv.js";
@@ -27,32 +28,36 @@ const packData = () =>
   JSON.stringify({ schemaVersion: 4, offers: normalize(D) });
 let raw = {},
   previous;
-function boot() {
-  try {
-    raw = Object.fromEntries(
-      [...legacy, key, "pdPrevious", "pdOriginal"].map((k) => [
-        k,
-        localStorage.getItem(k),
-      ]),
-    );
-    previous = raw.pdPrevious;
-    if (raw[key] != null) D = unpack(raw[key]);
-    else {
-      if (legacy.some((k) => raw[k] != null) && !raw.pdOriginal)
-        localStorage.pdOriginal = JSON.stringify(raw);
-      D = migrate(raw);
-      localStorage[key] = packData();
-    }
-    L = [0, 1, 2].includes(+localStorage.pdl) ? +localStorage.pdl : 0;
-    document.body.classList.toggle("dark", localStorage.pdt === "1");
-    if (D[0].name) page = 0;
-  } catch {
-    locked = true;
-  }
-  if (locked) recover();
-  else draw();
+let currentRaw,writes=Promise.resolve(),pending=0
+async function boot(){
+ try{
+ L=[0,1,2].includes(+localStorage.pdl)?+localStorage.pdl:0
+ document.body.classList.toggle("dark",localStorage.pdt==="1")
+ raw=Object.fromEntries([...legacy,key,"pdPrevious","pdOriginal"].map(k=>[k,localStorage.getItem(k)]))
+ await openVault()
+ currentRaw=await readVault('current')
+ previous=(await readVault('previous'))??raw.pdPrevious
+ Object.assign(raw,{current:currentRaw,previous})
+ if(currentRaw!==undefined)D=unpack(currentRaw)
+ else{
+ const snapshot=JSON.stringify(raw)
+ await commit({['migration-'+Date.now()]:snapshot},undefined)
+ D=raw[key]!=null?unpack(raw[key]):migrate(raw)
+ let initial=packData()
+ await commit({current:initial,original:snapshot},undefined)
+ currentRaw=initial
+ }
+ if(D[0].name)page=0
+ }catch{locked=true}
+ if(locked)recover();else draw()
 }
 function recover() {
+ document.querySelector('nav').replaceChildren()
+ $('hero').replaceChildren()
+ $('undoBox').replaceChildren()
+ $('add').disabled=true
+ document.documentElement.dir=L?'ltr':'rtl'
+ 
   $("view").innerHTML = box(
     "تعذر قراءة البيانات|Data recovery|Récupération",
     btn(
@@ -64,14 +69,19 @@ function recover() {
         "استعادة النسخة السابقة|Restore previous|Restaurer la copie précédente",
       ),
   );
-  act("raw", () =>
+  $('view').insertAdjacentHTML('beforeend',field('recoveryPass','كلمة مرور النسخة المشفرة|Backup password|Mot de passe','','password')+field('rescue','استعادة ملف|Restore file|Restaurer un fichier','','file'))
+ $('rescue').onchange=async e=>{try{
+ let data=await e.target.files[0].text()
+ if(JSON.parse(data)?.format==='pd-aes-v1')data=await unseal(data,$('recoveryPass').value)
+ unpack(data);previous=data;$('recover').click()
+ }catch{msg('Invalid backup')}}
+ act("raw", () =>
     file("recovery.json", JSON.stringify(raw), "application/json"),
   );
   act("recover", async () => {
     try {
       D = unpack(previous);
-      localStorage["pdDamaged" + Date.now()] = JSON.stringify(raw);
-      localStorage[key] = packData();
+      await commit({["damaged-"+Date.now()]:JSON.stringify(raw),current:packData()},currentRaw);
       location.reload();
     } catch {
       msg(
@@ -124,23 +134,21 @@ const T = (s) => translate(s, L),
     $("toast").textContent = T(s);
     timer = setTimeout(() => ($("toast").textContent = ""), 4400);
   };
-function save() {
-  try {
-    if (locked) throw Error();
-    let prior = localStorage[key];
-    if (prior && localStorage.pdDate !== date()) {
-      localStorage.pdPrevious = prior;
-      localStorage.pdDate = date();
-    }
-    localStorage[key] = packData();
-    localStorage.pdl = L;
-    localStorage.pdt = document.body.classList.contains("dark") ? "1" : "0";
-  } catch {
-    msg(
-      "الحفظ معطل، صدّر نسخة|Storage unavailable. Export a backup|Stockage indisponible. Exportez vos données",
-    );
-  }
+function save(){
+ if(locked)return
+ const next=packData()
+ pending++
+ writes=writes.then(async()=>{
+ if(locked||currentRaw===next)return
+ await commit({current:next},currentRaw)
+ previous=currentRaw;currentRaw=next
+ }).catch(()=>{
+ locked=true;Object.assign(raw,{current:currentRaw,unsaved:next,previous})
+ recover()
+ }).finally(()=>pending--)
+ try{localStorage.pdl=L;localStorage.pdt=document.body.classList.contains('dark')?'1':'0'}catch{}
 }
+window.addEventListener('beforeunload',e=>{if(pending)e.preventDefault()})
 const networks = new Map(
   Object.entries({
     Impact: "https://impact.com/",
@@ -2248,7 +2256,9 @@ function connections() {
             btn("hook", "Send report"),
         )
       : "");
-  if (!locked && localStorage.pdPrevious) {
+  $('view').insertAdjacentHTML('beforeend',box('حماية النسخة|Protect backup|Chiffrement',field('phrase','كلمة مرور النسخة، 12 حرفاً على الأقل|Backup password, 12+ characters|Mot de passe de sauvegarde, 12 caractères minimum','','password')+btn('encrypt','نسخة مشفّرة|Encrypted backup|Copie chiffrée')+'<p>'+T('للاسترجاع أدخل كلمة المرور ثم استورد الملف|Enter password before importing encrypted files|Saisissez le mot de passe avant import')+'</p>'))
+ act('encrypt',async()=>{try{file('private.pdesk',await seal(packData(),$('phrase').value),'application/json');$('phrase').value=''}catch{msg('تعذر التشفير، راجع كلمة المرور|Encryption failed, check password|Échec du chiffrement, vérifiez le mot de passe')}})
+ if (!locked && previous) {
     $("backup").insertAdjacentHTML(
       "afterend",
       btn("prior", "النسخة السابقة|Previous snapshot|Copie précédente"),
@@ -2256,7 +2266,7 @@ function connections() {
     act("prior", () =>
       file(
         "previous-private.json",
-        localStorage.pdPrevious,
+        previous,
         "application/json",
       ),
     );
@@ -2264,7 +2274,9 @@ function connections() {
   act("backup", () => file("private.json", packData(), "application/json"));
   $("restore").onchange = async (e) => {
     try {
-      let a = unpack(await e.target.files[0].text());
+      let data=await e.target.files[0].text()
+ if(JSON.parse(data)?.format==='pd-aes-v1')data=await unseal(data,$('phrase').value)
+ let a=unpack(data);$('phrase').value=''
       i = D.length;
       D = D.concat(a);
       save();
