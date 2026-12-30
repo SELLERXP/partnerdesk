@@ -173,6 +173,7 @@ function save() {
   if (locked) return;
   const next = packData();
   pending++;
+  document.body.setAttribute("aria-busy", "true");
   writes = writes
     .then(async () => {
       if (locked || currentRaw === next) return;
@@ -185,7 +186,9 @@ function save() {
       Object.assign(raw, { current: currentRaw, unsaved: next, previous });
       recover();
     })
-    .finally(() => pending--);
+    .finally(() => {
+      if (--pending === 0) document.body.setAttribute("aria-busy", "false");
+    });
   try {
     localStorage.pdl = L;
     localStorage.pdt = document.body.classList.contains("dark") ? "1" : "0";

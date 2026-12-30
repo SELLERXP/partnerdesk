@@ -45,6 +45,6 @@ with sync_playwright() as p:
    assert d.value.path().stat().st_size>10000
   c('landing');assert 'practical test' in t.input_value('#article')
   c('n8');assert t.locator('[type=checkbox]').count()==30
-  t.reload();c('n2');t.wait_for_selector('#review')
+  t.wait_for_selector('body[aria-busy=true]',state="detached");t.reload();c('n2');t.wait_for_selector('#review')
   assert not errors,errors
   print('OK',secure)

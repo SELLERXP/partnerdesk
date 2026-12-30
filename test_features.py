@@ -16,5 +16,5 @@ with http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.serv
  c('n10');t.fill('#phrase','sample for test only')
  with t.expect_download() as d:c('encrypt')
  t.fill('#phrase','sample for test only');t.set_input_files('#restore',d.value.path());t.wait_for_selector('#fname');assert t.locator('#offers option').count()==2
- t.wait_for_function('navigator.serviceWorker.controller!==null');t.context.set_offline(True);t.reload();t.wait_for_selector('#n1')
+ t.wait_for_function('navigator.serviceWorker.controller!==null');t.context.set_offline(True);t.wait_for_selector('body[aria-busy=true]',state="detached");t.reload();t.wait_for_selector('#n1')
  print('Features OK')

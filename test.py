@@ -14,7 +14,7 @@ with sync_playwright() as p:
  c('n7');c('write')
  with t.expect_download() as dl:c('html')
  assert 'sponsored' in dl.value.path().read_text()
- c('n8');assert t.locator('[type=checkbox]').count()==30;c('t0');t.reload();c('n8');assert t.is_checked('#t0')
+ c('n8');assert t.locator('[type=checkbox]').count()==30;c('t0');t.wait_for_selector('body[aria-busy=true]',state="detached");t.reload();c('n8');assert t.is_checked('#t0')
  t.set_viewport_size(dict(width=360,height=780))
  for l in range(3):
   t.select_option('#lang',index=l)
@@ -29,6 +29,6 @@ with sync_playwright() as p:
   if count==0:c('acceptCSV')
   else:assert not t.locator('#acceptCSV').count()
  c('n11');s=t.inner_text('#view');assert 'EUR 15.00' in s and 'USD 10.00' in s and 'My Network' in s,s
- t.reload();c('n11');assert 'EUR 15.00' in t.inner_text('#view')
+ t.wait_for_selector('body[aria-busy=true]',state="detached");t.reload();c('n11');assert 'EUR 15.00' in t.inner_text('#view')
  assert not errors,errors
  print('Multi OK')
