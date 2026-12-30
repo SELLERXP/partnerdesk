@@ -5,6 +5,39 @@ function translate(s, index) {
 }
 export { translate };
 const labels = {
+  "Follow-up": "متابعة|Follow-up|Suivi",
+  Report: "تقرير|Report|Rapport",
+  "SEO audit": "تدقيق SEO|SEO audit|Audit SEO",
+  "Review clicks": "مراجعة النقرات|Review clicks|Vérifier les clics",
+  "Check conversions":
+    "مراجعة التحويلات|Check conversions|Vérifier les conversions",
+  "Inspect search terms":
+    "تحليل عبارات البحث|Inspect search terms|Analyser les recherches",
+  "Review feedback": "مراجعة الآراء|Review feedback|Lire les avis",
+  "Compare channels": "مقارنة القنوات|Compare channels|Comparer les canaux",
+  "Monthly report": "تقرير شهري|Monthly report|Rapport mensuel",
+  "Verify program terms":
+    "تحقق من شروط البرنامج|Verify program terms|Vérifier les conditions",
+  "Check audience questions":
+    "راجع أسئلة الجمهور|Check audience questions|Lire les questions du public",
+  "Collect a real example":
+    "اجمع مثالا حقيقيا|Collect a real example|Recueillir un exemple réel",
+  "Write a comparison": "اكتب مقارنة|Write a comparison|Rédiger un comparatif",
+  "Publish after review":
+    "انشر بعد المراجعة|Publish after review|Publier après vérification",
+  "Answer an open question":
+    "أجب عن سؤال مفتوح|Answer an open question|Répondre à une question",
+  "Review results": "راجع النتائج|Review results|Analyser les résultats",
+  "Title 20–65": "العنوان 20–65|Title 20–65|Titre 20–65",
+  "Meta 70–160": "الوصف 70–160|Meta 70–160|Description 70–160",
+  Source: "المصدر|Source|Source",
+  Canonical: "الرابط الأساسي|Canonical|URL canonique",
+  "Affiliate URL": "رابط العمولة|Affiliate URL|Lien affilié",
+  Body: "المحتوى|Body|Contenu",
+  "WebM unavailable": "صيغة WebM غير متاحة|WebM unavailable|WebM indisponible",
+  "Partial list": "قائمة جزئية|Partial list|Liste partielle",
+  "Account rewards": "مكافآت الحساب|Account rewards|Récompenses du compte",
+  English: "الإنجليزية|English|Anglais",
   expense: "المصاريف|Expenses|Dépenses",
   "Invalid CSV": "ملف CSV غير صالح|Invalid CSV|CSV invalide",
   "Invalid backup": "نسخة غير صالحة|Invalid backup|Sauvegarde invalide",

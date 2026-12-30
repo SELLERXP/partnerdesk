@@ -924,6 +924,12 @@ function decorate() {
   if (page === 9 || page === 8 || page === 11)
     listTools(document.querySelector("#view article"), ":scope > .line", T);
   if (page === 11)
+    for (const group of document.querySelectorAll(
+      "#view article:first-child > .line",
+    ))
+      if (group.querySelectorAll(".line").length > 1)
+        listTools(group, ":scope > .line", T);
+  if (page === 11)
     listTools(
       document.querySelector("#view article:last-child .row"),
       ":scope > a",
@@ -1303,7 +1309,7 @@ function runPlan() {
   return steps.map((s, j) => {
     let d = new Date(o.start + "T12:00:00");
     d.setDate(d.getDate() + j);
-    return [d.toLocaleDateString("sv-SE"), s + " · " + o.name];
+    return [d.toLocaleDateString("sv-SE"), T(s) + " · " + o.name];
   });
 }
 function panel() {
@@ -1529,7 +1535,11 @@ function panel() {
         save();
         if (page === 2 && o.run === r) panel();
       } catch (e) {
-        msg(e.message + " • Check CAMPAIGN_WEBHOOK / n8n");
+        msg(
+          T(
+            "راجع إعدادات الربط|Check integration settings|Vérifiez les paramètres",
+          ) + " • CAMPAIGN_WEBHOOK / n8n",
+        );
         button.disabled = false;
       } finally {
         sending.delete(r);
@@ -1605,7 +1615,7 @@ async function movie(slides) {
     requestAnimationFrame(frame);
   } catch {
     button.disabled = false;
-    info.textContent = "WebM unavailable";
+    info.textContent = T("WebM unavailable");
     file("short-script.txt", slides.join("\n\n"));
   }
 }
@@ -1717,7 +1727,7 @@ function schedule() {
     d.setDate(d.getDate() + j);
     return [
       isNaN(+d) ? date(j) : d.toLocaleDateString("sv-SE"),
-      tasks[j % 7] +
+      T(tasks[j % 7]) +
         " · " +
         channels[Math.floor(j / 7) * 2] +
         " · " +
@@ -2213,7 +2223,7 @@ function seo() {
       ["Affiliate URL", valid(o.link)],
       ["Body", !!val("article")],
     ]
-      .map(([s, b]) => (b ? "✓ " : "○ ") + s)
+      .map(([s, b]) => (b ? "✓ " : "○ ") + T(String(s)))
       .join(" · ");
   }
   for (let k of ["title", "meta", "article"])
@@ -2760,10 +2770,11 @@ function connections() {
           };
           $("partners").append(b);
         }
-        if (d.partnerships[1]) $("partners").append("Partial list");
+        if (d.partnerships[1]) $("partners").append(T("Partial list"));
       } else $("partners").textContent = d.partnerships;
       $("rewards").textContent = Array.isArray(d.rewards)
-        ? "Account rewards " +
+        ? T("Account rewards") +
+          " " +
           (d.rewards[1] ? "(partial)" : "") +
           "\n" +
           d.rewards[0]

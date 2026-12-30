@@ -2,6 +2,8 @@ import { route } from "./worker/routes.js";
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   "Referrer-Policy": "same-origin",
   "X-Robots-Tag": "noindex",
 };
@@ -52,6 +54,11 @@ export default {
           status,
           headers: {
             ...headers,
+            ...(status === 405
+              ? {
+                  Allow: new URL(request.url).pathname === "/" ? "GET" : "POST",
+                }
+              : {}),
             ...(status === 429 ? { "Retry-After": "60" } : {}),
           },
         },
