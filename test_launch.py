@@ -1,7 +1,8 @@
+from browser_setup import browser
 from playwright.sync_api import sync_playwright
 import json
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=browser(p)
  for secure in [False,True]:
   t=b.new_page(viewport={'width':360,'height':780});t.set_default_timeout(3500)
   errors=[];sent=[]
@@ -28,10 +29,22 @@ with sync_playwright() as p:
    t.once('dialog',lambda d:d.dismiss());c('queue');assert not sent
    t.once('dialog',lambda d:d.accept());c('queue');t.wait_for_selector('text=n8n ✓ LinkedIn');assert len(sent)==1
   else:
-   with t.expect_download(timeout=30000) as d:c('movie')
+   # A frame timestamp can precede performance.now() at recording start.
+   t.evaluate('''() => {
+     const raf = window.requestAnimationFrame.bind(window);
+     window.requestAnimationFrame = cb => {
+       if (!document.querySelector("#movie")?.disabled) return raf(cb);
+       window.requestAnimationFrame = raf;
+       window.earlyFrame = true;
+       return raf(() => cb(0));
+     };
+   }''')
+   with t.expect_download(timeout=60000) as d:c('movie')
+   assert t.evaluate('window.earlyFrame')
+   assert d.value.suggested_filename.endswith('.webm')
    assert d.value.path().stat().st_size>10000
   c('landing');assert 'practical test' in t.input_value('#article')
   c('n8');assert t.locator('[type=checkbox]').count()==30
-  t.reload();c('n2');t.wait_for_selector('#review')
+  t.wait_for_selector('body[aria-busy=true]',state="detached");t.reload();c('n2');t.wait_for_selector('#review')
   assert not errors,errors
   print('OK',secure)
