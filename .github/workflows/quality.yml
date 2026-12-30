@@ -19,5 +19,6 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m playwright install --with-deps chromium
       - run: npm test
+      - run: python test_standalone.py
       - run: npm run build
       - run: git diff --exit-code -- docs pages
