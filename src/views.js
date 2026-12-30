@@ -1,3 +1,4 @@
+import { listTools } from "./interface.js";
 import { translate } from "./i18n.js";
 import { safeCSV, parseCSV } from "./csv.js";
 import { legacy, normalize, migrate, unpack } from "./storage.js";
@@ -562,6 +563,103 @@ const channels = [
 const due = (l) => l.stage < 2 && l.day && l.day <= date(),
   sum = (a, k) => Math.round(a.reduce((s, r) => s + r[k], 0) * 100) / 100,
   usd = (x) => cur(o) + " " + x.toFixed(2);
+function decorate() {
+  const names = {
+    offers: tabs[1],
+    add: "إضافة عرض|Add offer|Ajouter une offre",
+    lang: "اللغة|Language|Langue",
+    theme: "السمة|Theme|Thème",
+    mode: tabs[5],
+    channel: "channel",
+    review: "مراجعة|Review|Validation",
+    query: tabs[3],
+    kind: tabs[7],
+    engine: "المحرك|Engine|Moteur",
+  };
+  for (let id in names) $(id)?.setAttribute("aria-label", T(names[id]));
+  $("n" + page).setAttribute("aria-current", "page");
+  document
+    .querySelector("nav")
+    .setAttribute("aria-label", T("الأقسام|Sections|Rubriques"));
+  document
+    .querySelectorAll('[id^="edit"]')
+    .forEach((el) =>
+      el.setAttribute("aria-label", T("تعديل السجل|Edit entry|Modifier")),
+    );
+  if (page === 0 || page === 1) {
+    $("view").insertAdjacentHTML(
+      "afterbegin",
+      "<article class=intro><strong>" +
+        T("ابدأ هنا|Quick start|Démarrage") +
+        "</strong><p>" +
+        T(
+          "١. أدخل عرضاً  ٢. راجع شروطه  ٣. جهّز مسوداتك. التجربة تستعمل بيانات محلية فقط.|1. Add an offer  2. Check its terms  3. Review drafts. Demo data stays local.|1. Ajoutez une offre  2. Vérifiez les conditions  3. Relisez les textes. Démo locale.",
+        ) +
+        "</p>" +
+        btn("sample", "تجربة محلية|Try demo|Démo") +
+        (o.demo
+          ? btn("clearSample", "مسح التجربة|Clear demo|Effacer la démo")
+          : "") +
+        "</article>",
+    );
+    act("sample", () => {
+      i = D.findIndex((x) => x.demo);
+      if (i < 0)
+        i =
+          D.push({
+            ...blank(),
+            demo: true,
+            name: "Demo • Lantern",
+            topic: "Team planning",
+            feature: "View weekly tasks",
+            limit: "Example only",
+            who: "Freelancers",
+            logs: [
+              {
+                day: date(),
+                channel: "SEO",
+                paid: 45,
+                pending: 10,
+                approved: 0,
+                clicks: 100,
+                sales: 3,
+              },
+            ],
+            leads: [
+              {
+                url: "https://example.org",
+                need: "Planning",
+                stage: 0,
+                day: date(),
+              },
+            ],
+          }) - 1;
+      save();
+      draw(0);
+    });
+    if (o.demo) act("clearSample", () => removeRow(D, o));
+  }
+  if (page === 9 || page === 8 || page === 11)
+    listTools(document.querySelector("#view article"), ":scope > .line", T);
+  if (page === 11)
+    listTools(
+      document.querySelector("#view article:last-child .row"),
+      ":scope > a",
+      T,
+    );
+  if (page === 2 && !current())
+    listTools(
+      document.querySelector("#view article:last-child"),
+      ":scope > details",
+      T,
+    );
+  if (page === 0)
+    for (let a of document.querySelectorAll(
+      "#view article:has(progress:not(#meter))",
+    ))
+      listTools(a, ":scope > div:has(progress)", T);
+}
+
 function draw(n = page) {
   if (locked) return recover();
   page = n;
@@ -591,7 +689,12 @@ function draw(n = page) {
   document.querySelector("nav").innerHTML = tabs
     .map((s, j) => btn("n" + j, s, n === j ? "on" : ""))
     .join("");
-  tabs.forEach((_, j) => act("n" + j, () => draw(j)));
+  tabs.forEach((_, j) =>
+    act("n" + j, () => {
+      draw(j);
+      $("n" + j).focus();
+    }),
+  );
   $("foot").textContent = T(
     "البيانات فهاد المتصفح فقط • راجع المسودات قبل المشاركة|Browser storage only • Review before sharing|Données locales • Vérifiez avant publication",
   );
@@ -610,6 +713,7 @@ function draw(n = page) {
     connections,
     platforms,
   ][n]();
+  decorate();
 }
 $("lang").onchange = (e) => {
   L = e.target.selectedIndex;
@@ -1534,7 +1638,7 @@ function crm() {
       ) +
       btn("insert", "حفظ|Save|Ajouter", "cta") +
       '<p></p><label>RSS / Atom / JSON <input type=file id=feed accept=".xml,.rss,.atom,.json"></label>' +
-      field("filter", "فلتر|Filter|Filtrer") +
+      "<input hidden id=filter>" +
       "<div id=list></div>",
   );
   act("insert", () => {
@@ -1625,6 +1729,7 @@ function crm() {
         $("copy").oninput();
       });
     }
+    listTools($("list"), ":scope > .line", T);
   }
   $("filter").oninput = list;
   list();
@@ -1709,14 +1814,16 @@ function assistant() {
     "Personal reply",
     "Email",
     "Offer analysis",
-    "Translate to " + ["Arabic", "English", "French"][L],
+    T("ترجم إلى|Translate to|Traduire en") +
+      " " +
+      ["Arabic", "English", "French"][L],
     "Handle objection",
     "Blog draft",
     "Competitors and pain points",
   ];
   $("view").innerHTML = box(
     tabs[5],
-    sel("mode", modes) +
+    sel("mode", modes.map(T)) +
       field(
         "question",
         "السياق بلا أسرار|Context without secrets|Contexte sans secrets",
@@ -1768,7 +1875,10 @@ function assistant() {
         session.destroy();
       }
     } catch (e) {
-      out.value = e.message + "\n\n" + (page === 5 ? prompt() : "");
+      out.value =
+        T("المساعد غير متاح|Assistant unavailable|Assistant indisponible") +
+        "\n\n" +
+        (page === 5 ? prompt() : "");
     } finally {
       button.disabled = false;
     }
@@ -1777,7 +1887,7 @@ function assistant() {
 function seo() {
   $("view").innerHTML = box(
     tabs[7],
-    sel("kind", ["Guide", "Comparison", "Alternatives", "Blog"]) +
+    sel("kind", ["Guide", "Comparison", "Alternatives", "Blog"].map(T)) +
       field("title", "Title", o.title || words()[0]) +
       field("meta", "Meta description", o.meta || o.feature) +
       field("article", "Article", o.article || o.example, "area") +
@@ -1943,12 +2053,12 @@ const metrics = ["clicks", "sales", "pending", "approved", "paid"];
 function report(rows) {
   let [c, s, p, a, b] = metrics.map((k) => sum(rows, k));
   return [
-    "Clicks " + c,
-    "Sales " + s,
+    T("clicks") + " " + c,
+    T("sales") + " " + s,
     "CR " + (c ? ((100 * s) / c).toFixed(1) + "%" : "—"),
-    "Pending " + usd(p),
-    "Approved " + usd(a),
-    "Paid " + usd(b),
+    T("pending") + " " + usd(p),
+    T("approved") + " " + usd(a),
+    T("paid") + " " + usd(b),
     "Paid EPC " + (c ? usd(b / c) : "—"),
   ].join(" · ");
 }
@@ -2074,7 +2184,9 @@ function earn() {
         r[k] < 0 ||
         (["clicks", "sales"].includes(k) && !Number.isInteger(r[k]))
       )
-        return msg("Invalid " + k);
+        return msg(
+          T("قيمة غير صالحة|Invalid value|Valeur incorrecte") + " " + T(k),
+        );
     }
     let j = o.logs.findIndex((x) => x.day === r.day && x.channel === r.channel);
     if (editing && j >= 0 && o.logs[j].id !== editing)
@@ -2174,7 +2286,7 @@ function connections() {
       );
       msg("✓");
     } catch (e) {
-      msg(e.message);
+      msg("تعذر الاتصال|Connection failed|Connexion impossible");
     }
   });
   act("sync", async () => {
@@ -2216,7 +2328,7 @@ function connections() {
             .join("\n")
         : d.rewards;
     } catch (e) {
-      msg(e.message);
+      msg("تعذر الاتصال|Connection failed|Connexion impossible");
       if ($("rewards")) $("rewards").textContent = "";
     }
   });
